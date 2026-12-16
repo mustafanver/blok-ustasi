@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d1450">
+<title>Blok Ustası</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg1:#3b2a8a;--bg2:#1d1450;--bg3:#100a2c;--ink:#fff;--muted:#b9a8ff;--dim:#8f86c4;--gold:#ffd76a;--green:#5ee391;--red:#ff6b6b;
+  --card:rgba(255,255,255,.07);--line:rgba(255,255,255,.12);--cell:40px;--gap:3px;
+  --safe-b:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px));
+  --safe-t:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px));
+}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:radial-gradient(120% 70% at 50% 0%,var(--bg1) 0%,var(--bg2) 45%,var(--bg3) 100%) fixed;color:var(--ink);font-family:Rubik,"Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font-family:inherit;color:inherit;border:none;background:none;cursor:pointer}
+input{font-family:inherit}
+.hidden{display:none!important}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+/* üst çubuk */
+.top{display:flex;align-items:center;gap:8px;padding:calc(var(--safe-t) + 10px) 14px 8px;flex-shrink:0}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);padding:6px 11px;border-radius:14px;font-weight:800;font-size:14px;white-space:nowrap}
+.pill .ico{width:18px;height:18px}
+.lv{display:flex;align-items:center;gap:7px;flex:1;min-width:0}
+.lv .badge{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:900;font-size:14px;background:linear-gradient(160deg,#a78bfa,#6d28d9);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),0 0 0 2px rgba(255,255,255,.15)}
+.lv .bar{flex:1;height:8px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden;max-width:110px}
+.lv .bar i{display:block;height:100%;background:linear-gradient(90deg,#c084fc,#ffd76a);border-radius:5px}
+.icon-btn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid var(--line);position:relative;flex-shrink:0}
+.icon-btn svg{width:20px;height:20px}
+.dot{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#ff4d6d;border:2px solid var(--bg2);display:none}
+.dot.on{display:block}
+/* ekranlar */
+.screens{flex:1;position:relative;min-height:0}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:4px 14px calc(96px + var(--safe-b));display:none;-webkit-overflow-scrolling:touch}
+.screen.on{display:block}
+.title{font-size:26px;font-weight:900;text-align:center;margin:6px 0 12px;letter-spacing:.5px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.card{border-radius:20px;padding:16px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid var(--line);margin-bottom:12px}
+.card h3{font-size:12px;font-weight:900;letter-spacing:1.4px;color:var(--muted);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.card h3 .r{margin-left:auto;font-size:10.5px;color:var(--dim);letter-spacing:.3px}
+.note{font-size:12px;color:var(--dim);font-weight:600;text-align:center;line-height:1.4}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:16px;font-weight:900;font-size:16px;letter-spacing:.3px;width:100%;transition:transform .08s,filter .15s;position:relative}
+.btn:active{transform:translateY(2px) scale(.99)}
+.btn[disabled]{filter:grayscale(.8) brightness(.7);pointer-events:none}
+.btn-green{background:linear-gradient(180deg,#5ee391,#16a34a);box-shadow:0 4px 0 #0a5a2a}
+.btn-purple{background:linear-gradient(180deg,#a78bfa,#6d28d9);box-shadow:0 4px 0 #3b1a8a}
+.btn-gold{background:linear-gradient(180deg,#ffd76a,#f59e0b);box-shadow:0 4px 0 #8a4a06;color:#3a1a00}
+.btn-pink{background:linear-gradient(180deg,#f472b6,#db2777);box-shadow:0 4px 0 #831843}
+.btn-dark{background:rgba(255,255,255,.1);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.btn-sm{height:38px;font-size:13px;border-radius:12px;width:auto;padding:0 14px;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.btn .sub{font-size:11px;font-weight:800;opacity:.85}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+/* alt menü */
+.nav{position:fixed;left:0;right:0;bottom:0;height:calc(72px + var(--safe-b));padding-bottom:var(--safe-b);display:flex;justify-content:space-around;align-items:center;background:rgba(6,3,22,.9);border-top:1px solid var(--line);backdrop-filter:blur(8px);z-index:10}
+.nav button{flex:1;text-align:center;font-size:10px;font-weight:800;color:var(--dim);letter-spacing:.3px;position:relative;padding:6px 0}
+.nav button b{display:block;font-size:23px;margin-bottom:2px;filter:grayscale(.6) brightness(.85);transition:transform .15s}
+.nav button.on{color:var(--gold)}
+.nav button.on b{filter:none;transform:translateY(-2px) scale(1.08)}
+.nav .dot{top:2px;right:calc(50% - 20px)}
+/* ana sayfa */
+.logo{text-align:center;margin:10px 0 4px}
+.logo .l1{font-size:44px;font-weight:900;letter-spacing:1px;line-height:1;background:linear-gradient(180deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #2a1a6e)}
+.logo .l2{font-size:12.5px;font-weight:800;color:var(--muted);letter-spacing:2px;margin-top:6px}
+.hero-blocks{display:grid;grid-template-columns:repeat(5,34px);gap:4px;justify-content:center;margin:18px auto 20px;transform:rotate(-4deg)}
+.hero-blocks span{width:34px;height:34px;border-radius:8px}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat3 div{border-radius:16px;background:var(--card);border:1px solid var(--line);padding:10px 6px;text-align:center}
+.stat3 b{display:block;font-size:19px;font-weight:900}
+.stat3 span{font-size:10.5px;font-weight:800;color:var(--dim);letter-spacing:.5px}
+.big-play{height:66px;font-size:22px;border-radius:20px;margin-bottom:10px}
+/* oyun katmanı */
+#game{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;background:radial-gradient(120% 70% at 50% 0%,var(--bg1) 0%,var(--bg2) 45%,var(--bg3) 100%)}
+#game.on{display:flex}
+#game{padding-bottom:calc(var(--safe-b) + 8px)}
+#game .powers{margin-top:auto}
+.ghead{width:100%;display:flex;align-items:center;gap:8px;padding:calc(var(--safe-t) + 10px) 14px 0}
+.gmode{flex:1;text-align:center;font-size:12px;font-weight:900;letter-spacing:1px;color:var(--muted)}
+.gscore{text-align:center;margin-top:4px;position:relative}
+.gscore .lbl{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--muted)}
+.gscore .v{font-size:46px;font-weight:900;line-height:1.05;text-shadow:0 4px 0 #2a1a6e,0 0 22px rgba(160,120,255,.55);font-variant-numeric:tabular-nums}
+.gscore .best{font-size:12px;font-weight:800;color:var(--gold);margin-top:2px}
+.gscore .opp{font-size:12px;font-weight:800;color:#7dd3fc;margin-top:2px}
+.combo-chip{position:absolute;right:-70px;top:22px;font-size:12px;font-weight:900;color:#ffb020;opacity:0;transition:opacity .2s}
+.combo-chip.on{opacity:1}
+.board-wrap{position:relative;margin-top:10px}
+.board{display:grid;grid-template-columns:repeat(8,var(--cell));grid-template-rows:repeat(8,var(--cell));gap:var(--gap);padding:7px;border-radius:18px;background:var(--board-bg,rgba(8,4,30,.65));border:2px solid var(--board-line,rgba(160,130,255,.35));box-shadow:inset 0 0 20px rgba(0,0,0,.6),0 10px 30px rgba(0,0,0,.4);position:relative}
+.cell{border-radius:calc(var(--cell)*.18);background:var(--cell-bg,rgba(255,255,255,.05));position:relative}
+.cell.ghost{opacity:.45}
+.cell.will{box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 14px 2px rgba(255,226,130,.85);filter:brightness(1.3);z-index:2}
+.cell.will:not(.blk){background:rgba(255,236,160,.22)}
+.cell.hammer-hit{outline:2px dashed #ff6b6b;outline-offset:-2px}
+.blk{border-radius:calc(var(--cell)*.18);position:relative;box-shadow:inset 0 calc(var(--cell)*-.1) 0 rgba(0,0,0,.28),inset 0 calc(var(--cell)*.07) 0 rgba(255,255,255,.35)}
+.blk::after{content:"";position:absolute;left:18%;top:13%;width:30%;height:22%;border-radius:4px;background:rgba(255,255,255,.35)}
+.pop{animation:pop .22s ease-out}
+@keyframes pop{0%{transform:scale(.55)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.fx{position:absolute;pointer-events:none;z-index:6}
+.fx-cell{border-radius:calc(var(--cell)*.18);animation:burst .42s ease-in forwards}
+@keyframes burst{0%{filter:brightness(2.2);transform:scale(1)}40%{filter:brightness(2.6);transform:scale(1.12)}100%{filter:brightness(3);transform:scale(0);opacity:0}}
+.spark{width:7px;height:7px;border-radius:2px;transition:transform .65s cubic-bezier(.15,.7,.35,1),opacity .65s ease-in}
+.float{position:absolute;z-index:8;font-weight:900;font-size:22px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5);pointer-events:none;animation:floatUp .9s ease-out forwards;white-space:nowrap;transform:translateX(-50%)}
+@keyframes floatUp{0%{opacity:0;margin-top:6px}15%{opacity:1}100%{opacity:0;margin-top:-46px}}
+.banner{position:absolute;left:50%;top:42%;z-index:9;pointer-events:none;text-align:center;transform:translate(-50%,-50%);white-space:nowrap}
+.banner .b1{font-size:40px;font-weight:900;font-style:italic;background:linear-gradient(180deg,#fff6b0,#ffb020 60%,#ff6a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #7a2a00) drop-shadow(0 0 14px rgba(255,170,0,.8));animation:bannerIn 1s ease-out forwards}
+.banner .b2{font-size:20px;font-weight:900;color:#7dffb0;text-shadow:0 2px 0 #0a4a2a;animation:bannerIn 1s ease-out forwards}
+@keyframes bannerIn{0%{transform:scale(.3) rotate(-8deg);opacity:0}20%{transform:scale(1.15) rotate(-4deg);opacity:1}35%{transform:scale(1) rotate(-4deg)}80%{opacity:1}100%{opacity:0;transform:scale(1.05) rotate(-4deg) translateY(-14px)}}
+.shake{animation:shake .32s}
+@keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-4px,2px)}40%{transform:translate(4px,-2px)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,-1px)}}
+.tray{display:flex;justify-content:space-around;align-items:center;width:100%;max-width:440px;margin-top:14px;padding:0 8px;position:relative}
+.slot{flex:1;height:calc(var(--cell)*2.9);display:grid;place-items:center;position:relative;touch-action:none}
+.slot.disabled .piece{filter:grayscale(1) brightness(.6)}
+.slot.sel{background:rgba(255,215,106,.12);border-radius:14px;outline:2px dashed var(--gold)}
+.piece{display:grid;gap:calc(var(--gap)*.7);pointer-events:none}
+.piece .blk,.piece .e{width:calc(var(--cell)*.55);height:calc(var(--cell)*.55);border-radius:calc(var(--cell)*.11)}
+.deal{animation:deal .35s cubic-bezier(.2,1.4,.5,1) backwards}
+@keyframes deal{0%{transform:translateY(30px) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+#drag{position:fixed;left:0;top:0;z-index:30;pointer-events:none;display:none;grid-template-columns:repeat(5,var(--cell));gap:var(--gap)}
+#drag .blk,#drag .e{width:var(--cell);height:var(--cell)}
+#drag.on{display:grid;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45))}
+.waiting{position:absolute;inset:0;display:none;place-items:center;font-size:12px;font-weight:800;color:var(--muted)}
+.waiting.on{display:grid}
+.spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--gold);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.powers{display:flex;gap:10px;margin-top:12px;width:100%;max-width:420px;padding:0 14px}
+.pw{flex:1;height:58px;border-radius:16px;background:rgba(255,255,255,.08);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-size:10.5px;font-weight:800;color:var(--muted)}
+.pw b{font-size:22px;line-height:1.1}
+.pw .n{position:absolute;top:-7px;right:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#6d28d9;color:#fff;font-size:11.5px;font-weight:900;display:grid;place-items:center;border:2px solid var(--bg2)}
+.pw .n.free{background:#16a34a}
+.pw .n.buy{background:#f59e0b;color:#3a1a00}
+.pw.active{border-color:var(--gold);background:rgba(255,215,106,.15);color:var(--gold)}
+.gfoot{margin-top:auto;padding-bottom:calc(var(--safe-b) + 14px)}
+.hint{font-size:12px;font-weight:700;color:var(--muted);text-align:center;min-height:16px;margin-top:10px;padding:0 20px}
+/* liste, satırlar */
+.li{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;background:rgba(0,0,0,.22);margin-bottom:8px;border:1px solid transparent}
+.li .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.07);flex-shrink:0}
+.li .m{flex:1;min-width:0}
+.li .t{font-weight:800;font-size:14px}
+.li .s{font-size:11.5px;color:var(--dim);font-weight:700;margin-top:2px}
+.li .pb{height:6px;border-radius:4px;background:rgba(0,0,0,.35);overflow:hidden;margin-top:6px}
+.li .pb i{display:block;height:100%;background:linear-gradient(90deg,#a78bfa,#5ee391)}
+.tag{font-size:11px;font-weight:900;padding:5px 9px;border-radius:10px;background:rgba(255,255,255,.1);white-space:nowrap}
+.tag.ok{background:rgba(94,227,145,.15);color:var(--green)}
+.tag.gold{background:rgba(255,215,106,.15);color:var(--gold)}
+.tag.red{background:rgba(255,107,107,.15);color:var(--red)}
+.li.bonus{border-color:rgba(56,189,248,.45);background:linear-gradient(90deg,rgba(3,105,161,.35),rgba(0,0,0,.2))}
+.streak{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:12px}
+.streak div{border-radius:12px;padding:7px 2px;text-align:center;background:rgba(0,0,0,.25);border:1.5px solid transparent;font-size:10px;font-weight:800;color:var(--dim)}
+.streak div b{display:block;font-size:13px;color:#fff;margin-top:2px}
+.streak div.done{background:rgba(94,227,145,.14);color:var(--green)}
+.streak div.next{border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px rgba(255,215,106,.35)}
+/* sıralama */
+.seg{display:flex;background:rgba(0,0,0,.3);border-radius:14px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;height:36px;border-radius:10px;font-size:11.5px;font-weight:900;color:var(--dim);letter-spacing:.3px}
+.seg button.on{background:linear-gradient(180deg,#ffd76a,#f59e0b);color:#3a1a00}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:8px 0 14px;min-height:60px}
+.pod{width:31%;text-align:center}
+.pod .av{width:48px;height:48px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-weight:900;font-size:19px;background:linear-gradient(160deg,#a78bfa,#6d28d9);border:3px solid #fff}
+.pod .nm{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod .sc{font-size:12px;font-weight:900;color:var(--gold)}
+.pod .st{margin-top:6px;border-radius:12px 12px 4px 4px;display:grid;place-items:center;font-size:24px;font-weight:900}
+.pod.p1 .st{height:84px;background:linear-gradient(180deg,#ffd76a,#d99a22)}.pod.p1 .av{border-color:#ffd76a}
+.pod.p2 .st{height:62px;background:linear-gradient(180deg,#cbd5e1,#8a97ad)}.pod.p2 .av{border-color:#cbd5e1}
+.pod.p3 .st{height:48px;background:linear-gradient(180deg,#f0a868,#b06a2c)}.pod.p3 .av{border-color:#f0a868}
+.lb-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.2);margin-bottom:6px;font-weight:800;font-size:14px}
+.lb-row .rk{width:30px;color:var(--dim);font-weight:900}
+.lb-row .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-row .sc{color:var(--gold);font-variant-numeric:tabular-nums}
+.lb-row.me{background:rgba(255,215,106,.12);border:1px solid rgba(255,215,106,.35)}
+.myrow{position:sticky;bottom:0}
+.empty{text-align:center;color:var(--dim);font-weight:700;font-size:13px;padding:18px 10px}
+/* mağaza */
+.pass-card{border-radius:22px;padding:16px;background:linear-gradient(135deg,#7c3aed,#db2777 60%,#f59e0b);box-shadow:0 6px 24px rgba(219,39,119,.35);margin-bottom:12px;position:relative;overflow:hidden}
+.pass-card .pt{font-size:20px;font-weight:900;display:flex;align-items:center;gap:8px}
+.pass-card ul{list-style:none;margin:10px 0 12px;display:grid;gap:5px}
+.pass-card li{font-size:13px;font-weight:700}
+.pass-card .act{font-size:12px;font-weight:900;background:rgba(0,0,0,.25);display:inline-block;padding:4px 10px;border-radius:9px;margin-top:4px}
+.starter-card{border-radius:22px;padding:16px;background:linear-gradient(160deg,#0f766e,#064e3b);border:2px solid #5eead4;margin-bottom:12px}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.th{border-radius:16px;padding:10px 6px 9px;background:rgba(255,255,255,.06);border:1.5px solid var(--line);text-align:center;cursor:pointer}
+.th.sel{border-color:var(--green);box-shadow:0 0 0 2px rgba(94,227,145,.3)}
+.tw{display:grid;grid-template-columns:repeat(3,22px);gap:3px;justify-content:center;margin-bottom:7px}
+.tw .blk{width:22px;height:22px;border-radius:5px}
+.tn{font-size:12px;font-weight:900}
+.tp{font-size:11px;font-weight:900;color:var(--gold);margin-top:3px;display:flex;align-items:center;justify-content:center;gap:3px}
+.tp.ok{color:var(--green)}
+.shop-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(0,0,0,.22);margin-bottom:8px}
+.shop-row .ic{font-size:26px;width:42px;text-align:center}
+.shop-row .m{flex:1}
+.shop-row .t{font-weight:900;font-size:14px}
+.shop-row .s{font-size:11.5px;color:var(--dim);font-weight:700}
+.price{display:flex;flex-direction:column;gap:6px}
+.star{color:#ffd76a}
+/* modal, ayarlar, toast */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(5,2,20,.72);display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal.on{display:flex}
+.mbox{width:100%;max-width:380px;border-radius:24px;padding:22px 18px 18px;background:linear-gradient(180deg,#2e2170,#1a1248);border:1.5px solid rgba(255,255,255,.18);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:mIn .25s cubic-bezier(.2,1.3,.5,1);max-height:calc(100vh - 40px);overflow-y:auto}
+@keyframes mIn{0%{transform:scale(.85);opacity:0}100%{transform:none;opacity:1}}
+.mbox h2{font-size:24px;font-weight:900;margin-bottom:6px}
+.mbox p{font-size:14px;color:#ddd6fe;font-weight:600;line-height:1.45;margin-bottom:14px}
+.mbox .bigv{font-size:56px;font-weight:900;line-height:1;margin:6px 0;background:linear-gradient(180deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mbox .btn{margin-top:10px}
+.link-btn{display:block;margin:12px auto 0;font-size:13px;font-weight:800;color:var(--dim);text-decoration:underline}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0 4px}
+.chip{background:rgba(255,215,106,.12);border:1px solid rgba(255,215,106,.4);color:var(--gold);border-radius:12px;padding:6px 10px;font-weight:900;font-size:12.5px}
+.chip.g{background:rgba(94,227,145,.12);border-color:rgba(94,227,145,.4);color:var(--green)}
+.chip.b{background:rgba(125,211,252,.12);border-color:rgba(125,211,252,.4);color:#7dd3fc}
+.panel{position:fixed;inset:0;z-index:40;background:linear-gradient(180deg,var(--bg2),var(--bg3));display:none;flex-direction:column}
+.panel.on{display:flex}
+.phead{display:flex;align-items:center;gap:10px;padding:calc(var(--safe-t) + 12px) 14px 10px}
+.phead h2{flex:1;font-size:20px;font-weight:900}
+.pbody{flex:1;overflow-y:auto;padding:4px 14px calc(30px + var(--safe-b))}
+.set-row{display:flex;align-items:center;justify-content:space-between;padding:14px 4px;border-bottom:1px solid var(--line);font-weight:800}
+.tgl{width:50px;height:30px;border-radius:15px;background:rgba(255,255,255,.15);position:relative;transition:background .2s}
+.tgl::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.tgl.on{background:#16a34a}.tgl.on::after{left:23px}
+.langseg{display:flex;gap:6px}.langseg button{padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.08);font-weight:900;font-size:12px}.langseg button.on{background:var(--gold);color:#3a1a00}
+#toast{position:fixed;left:50%;top:calc(var(--safe-t) + 64px);transform:translate(-50%,-20px);z-index:90;background:rgba(20,12,50,.96);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:11px 16px;font-weight:800;font-size:13.5px;max-width:calc(100% - 32px);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.inp{display:flex;gap:6px;margin-top:8px}
+.inp input{flex:1;min-width:0;height:42px;border-radius:12px;border:1.5px solid var(--line);background:rgba(0,0,0,.3);color:#fff;font-weight:700;font-size:14px;padding:0 12px;outline:none}
+.inp input:focus{border-color:var(--gold)}
+.reflink{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.3);border-radius:12px;padding:8px 8px 8px 12px;margin:10px 0}
+.reflink span{flex:1;font-size:12px;font-weight:700;color:#ddd6fe;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team-head{display:flex;align-items:center;gap:10px}
+.team-head .tn{font-size:18px;font-weight:900;color:var(--gold)}
+.tut{position:fixed;inset:0;z-index:60;display:none;background:rgba(5,2,20,.55)}
+.tut.on{display:block}
+.tut .tbox{position:absolute;left:16px;right:16px;bottom:calc(30px + var(--safe-b));border-radius:20px;padding:16px;background:linear-gradient(180deg,#2e2170,#1a1248);border:1.5px solid rgba(255,255,255,.2);text-align:center}
+.tut .tbox p{font-size:15px;font-weight:700;line-height:1.45;margin:6px 0 12px}
+.tut .hand{position:absolute;font-size:44px;pointer-events:none;animation:handMove 1.6s ease-in-out infinite;z-index:61}
+@keyframes handMove{0%{transform:translate(0,0)}50%{transform:translate(var(--hx,0),var(--hy,-120px))}100%{transform:translate(0,0)}}
+#loading{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(120% 70% at 50% 0%,var(--bg1),var(--bg3))}
+#loading.off{display:none}
+.lblocks{display:grid;grid-template-columns:repeat(3,22px);gap:4px}
+.lblocks span{width:22px;height:22px;border-radius:6px;animation:lb 1s ease-in-out infinite}
+@keyframes lb{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1);opacity:1}}
+.off-dot{width:8px;height:8px;border-radius:50%;background:#ff4d6d;display:none}
+.off-dot.on{display:block}
+.ico{width:18px;height:18px;flex-shrink:0}
+.slot.dragging .piece{opacity:0}
+.float.small{font-size:15px;color:#e9e3ff}
+#game .hand{position:absolute;left:0;top:0;font-size:40px;pointer-events:none;z-index:25;animation:handMove 1.6s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.lblocks span:nth-child(2){animation-delay:.1s}.lblocks span:nth-child(3){animation-delay:.2s}.lblocks span:nth-child(4){animation-delay:.3s}.lblocks span:nth-child(5){animation-delay:.4s}.lblocks span:nth-child(6){animation-delay:.5s}.lblocks span:nth-child(7){animation-delay:.6s}.lblocks span:nth-child(8){animation-delay:.7s}.lblocks span:nth-child(9){animation-delay:.8s}
+.big-play .sub{font-size:13px;opacity:.9}
+
+</style>
+<style id="themeCss"></style>
+</head>
+<body>
+<div id="loading"><div class="lblocks"><span class="blk c1"></span><span class="blk c3"></span><span class="blk c5"></span><span class="blk c2"></span><span class="blk c7"></span><span class="blk c4"></span><span class="blk c6"></span><span class="blk c1"></span><span class="blk c3"></span></div></div>
+
+<div id="app">
+  <div class="top">
+    <div class="lv"><div class="badge" id="lvl">1</div><div class="bar"><i id="xpBar" style="width:0"></i></div></div>
+    <div class="pill" id="coinPill"><span class="coin-ico"></span><span id="coins">0</span></div>
+    <button class="icon-btn" id="setBtn" aria-label="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><i class="dot" id="offDot"></i></button>
+  </div>
+
+  <div class="screens">
+    <!-- ANA SAYFA -->
+    <section class="screen on" id="sc-home">
+      <div class="logo"><div class="l1" data-i18n="logo">BLOK USTASI</div><div class="l2" data-i18n="tagline"></div></div>
+      <div class="hero-blocks" id="hero"></div>
+      <div class="stat3">
+        <div><b id="stBest">0</b><span data-i18n="stBest"></span></div>
+        <div><b id="stLevel">1</b><span data-i18n="stLevel"></span></div>
+        <div><b id="stStreak">0</b><span data-i18n="stStreak"></span></div>
+      </div>
+      <button class="btn btn-green big-play" id="playBtn"></button>
+      <button class="link-btn hidden" id="newGameBtn" data-i18n="newGame"></button>
+      <div class="card" id="dailyCard"></div>
+      <div class="card" id="streakCard"></div>
+      <div class="card" id="dqCard"></div>
+      <div class="card hidden" id="chCard"></div>
+    </section>
+
+    <!-- DÜELLO -->
+    <section class="screen" id="sc-duel">
+      <div class="title" data-i18n="duelTitle"></div>
+      <div class="card" style="text-align:center">
+        <div style="font-size:44px;line-height:1">⚔️</div>
+        <p class="note" style="font-size:13.5px;color:#ddd6fe;margin:8px 0 14px" data-i18n="duelHow"></p>
+        <button class="btn btn-pink" id="duelNewBtn"></button>
+        <div class="stat3" style="margin:14px 0 0">
+          <div><b id="dWins">0</b><span data-i18n="duelWinsLbl"></span></div>
+          <div><b id="dLoss">0</b><span data-i18n="duelLossLbl"></span></div>
+          <div><b>+30</b><span data-i18n="duelPerWin"></span></div>
+        </div>
+      </div>
+      <div class="card"><h3 data-i18n="duelMine"></h3><div id="duelMine"></div></div>
+      <div class="card"><h3 data-i18n="duelPlayed"></h3><div id="duelPlayed"></div></div>
+    </section>
+
+    <!-- SIRALAMA -->
+    <section class="screen" id="sc-rank">
+      <div class="title" data-i18n="rankTitle"></div>
+      <div class="seg" id="rankSeg">
+        <button data-m="daily" class="on" data-i18n="tabToday"></button><button data-m="week" data-i18n="tabWeek"></button><button data-m="all" data-i18n="tabAll"></button><button data-m="teams" data-i18n="tabTeams"></button>
+      </div>
+      <p class="note" id="rankNote" style="margin-bottom:6px"></p>
+      <div class="podium" id="podium"></div>
+      <div id="rankList"></div>
+    </section>
+
+    <!-- MAĞAZA -->
+    <section class="screen" id="sc-shop">
+      <div class="title" data-i18n="shopTitle"></div>
+      <div class="pass-card" id="passCard"></div>
+      <div class="starter-card" id="starterCard"></div>
+      <div class="card"><h3 data-i18n="themesT"></h3><div class="themes" id="themes"></div></div>
+      <div class="card"><h3 data-i18n="powersT"></h3><div id="shopPowers"></div></div>
+      <div class="card"><h3 data-i18n="coinsT"></h3><div id="shopCoins"></div><p class="note" style="margin-top:6px" data-i18n="shopNote"></p></div>
+    </section>
+
+    <!-- ARKADAŞLAR -->
+    <section class="screen" id="sc-friends">
+      <div class="title" data-i18n="frTitle"></div>
+      <div class="card">
+        <h3 data-i18n="inviteT"></h3>
+        <p class="note" style="text-align:left;font-size:13px;color:#ddd6fe" data-i18n="inviteD"></p>
+        <div class="reflink"><span id="refLink"></span><button class="btn btn-dark btn-sm" id="copyRef" data-i18n="copy"></button></div>
+        <button class="btn btn-purple" id="inviteBtn" data-i18n="inviteBtn"></button>
+      </div>
+      <div class="card" id="teamCard"></div>
+      <div class="card"><h3 id="frListT"></h3><div id="frList"></div></div>
+    </section>
+  </div>
+
+  <nav class="nav" id="nav">
+    <button data-go="home" class="on"><b>🏠</b><span data-i18n="navPlay"></span><i class="dot" id="dotHome"></i></button>
+    <button data-go="duel"><b>⚔️</b><span data-i18n="navDuel"></span></button>
+    <button data-go="rank"><b>🏆</b><span data-i18n="navRank"></span></button>
+    <button data-go="shop"><b>🛒</b><span data-i18n="navShop"></span></button>
+    <button data-go="friends"><b>👥</b><span data-i18n="navFriends"></span></button>
+  </nav>
+</div>
+
+<!-- OYUN -->
+<div id="game">
+  <div class="ghead">
+    <button class="icon-btn" id="gBack" aria-label="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="gmode" id="gMode"></div>
+    <button class="icon-btn" id="gMenu" aria-label="menu"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+  </div>
+  <div class="gscore">
+    <div class="lbl" data-i18n="score"></div>
+    <div class="v" id="gScore">0</div>
+    <div class="best" id="gSub"></div>
+    <div class="combo-chip" id="gCombo"></div>
+  </div>
+  <div class="board-wrap" id="boardWrap"><div class="board" id="board"></div></div>
+  <div class="tray" id="tray">
+    <div class="slot" data-i="0"></div><div class="slot" data-i="1"></div><div class="slot" data-i="2"></div>
+    <div class="waiting" id="waiting"><div class="spin"></div></div>
+  </div>
+  <div class="powers" id="powers">
+    <button class="pw" data-p="h"><b>🔨</b><span data-i18n="pwHammer"></span><i class="n"></i></button>
+    <button class="pw" data-p="r"><b>🔄</b><span data-i18n="pwRotate"></span><i class="n"></i></button>
+    <button class="pw" data-p="n"><b>🎲</b><span data-i18n="pwNew"></span><i class="n"></i></button>
+  </div>
+  <div class="hint" id="gHint"></div>
+  <div class="hand hidden" id="tutHand">👆</div>
+</div>
+<div id="drag"></div>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<div class="panel" id="settings">
+  <div class="phead"><button class="icon-btn" id="setClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button><h2 data-i18n="setTitle"></h2></div>
+  <div class="pbody" id="setBody"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   BLOK USTASI — ortak çekirdek (oyun ve sunucu aynı kodu kullanır)
+   Sunucu her hamleyi bu kodla yeniden hesaplar; oyuncunun gönderdiği
+   skor hiçbir zaman doğrudan kabul edilmez.
+   ===================================================================== */
+const N = 8;                                   // tahta 8x8
+const NCOLORS = 7;
+
+/* ---------- parçalar: temel şekiller + bütün dönmüş halleri ---------- */
+const FAMILIES = [
+  { c: [[0, 0]], w: 3 },                                             // tek kare
+  { c: [[0, 0], [1, 0]], w: 6 },                                     // ikili
+  { c: [[0, 0], [1, 0], [2, 0]], w: 6 },                             // üçlü çubuk
+  { c: [[0, 0], [1, 0], [2, 0], [3, 0]], w: 5 },                     // dörtlü çubuk
+  { c: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]], w: 3 },             // beşli çubuk
+  { c: [[0, 0], [1, 0], [0, 1], [1, 1]], w: 6 },                     // 2x2 kare
+  { c: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]], w: 2 },   // 3x3 kare
+  { c: [[0, 0], [0, 1], [1, 1]], w: 6 },                             // küçük köşe
+  { c: [[0, 0], [0, 1], [0, 2], [1, 2]], w: 4 },                     // L
+  { c: [[1, 0], [1, 1], [1, 2], [0, 2]], w: 4 },                     // J
+  { c: [[0, 0], [1, 0], [2, 0], [1, 1]], w: 4 },                     // T
+  { c: [[1, 0], [2, 0], [0, 1], [1, 1]], w: 3 },                     // S
+  { c: [[0, 0], [1, 0], [1, 1], [2, 1]], w: 3 },                     // Z
+  { c: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]], w: 3 },             // büyük köşe
+  { c: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]], w: 2 },     // 2x3 dikdörtgen
+];
+const normCells = cells => {
+  const mx = Math.min(...cells.map(p => p[0])), my = Math.min(...cells.map(p => p[1]));
+  return cells.map(([x, y]) => [x - mx, y - my]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+};
+const cellsKey = cells => cells.map(p => p.join(",")).join(";");
+const rotCells = cells => normCells(cells.map(([x, y]) => [-y, x]));
+const SHAPES = [], SHAPE_KEY = {};
+for (const f of FAMILIES) {
+  const vs = []; let c = normCells(f.c);
+  for (let r = 0; r < 4; r++) { const k = cellsKey(c); if (!vs.some(v => v.k === k)) vs.push({ k, c }); c = rotCells(c); }
+  for (const v of vs) { SHAPE_KEY[v.k] = SHAPES.length; SHAPES.push({ cells: v.c, w: f.w / vs.length, wd: Math.max(...v.c.map(p => p[0])) + 1, ht: Math.max(...v.c.map(p => p[1])) + 1 }); }
+}
+const SHAPE_W_TOTAL = SHAPES.reduce((a, s) => a + s.w, 0);
+const rotateShape = s => SHAPE_KEY[cellsKey(rotCells(SHAPES[s].cells))];
+
+/* ---------- tekrar üretilebilir rastgele sayı (mulberry32) ---------- */
+function rnd(G) {
+  G.rs = (G.rs + 0x6D2B79F5) >>> 0;
+  let t = G.rs;
+  t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function drawPiece(G, crowded) {
+  const W = s => SHAPES[s].w * (crowded && SHAPES[s].cells.length <= 3 ? 2.2 : 1);   // tahta doluysa küçük parçalar daha sık
+  let tot = 0; for (let s = 0; s < SHAPES.length; s++) tot += W(s);
+  let r = rnd(G) * tot, s = 0;
+  for (; s < SHAPES.length - 1; s++) { r -= W(s); if (r < 0) break; }
+  return { s, c: 1 + Math.floor(rnd(G) * NCOLORS) };
+}
+/* Adil dağıtım: yeni 3 parçanın her biri tahtaya sığmalı (birkaç denemede). Sıradaki parçalar sunucuda belirlenir. */
+function deal(G) {
+  const fill = G.b.filter(Boolean).length, crowded = fill > 26;
+  let hand = null;
+  for (let k = 0; k < 8; k++) {
+    hand = [drawPiece(G, crowded), drawPiece(G, crowded), drawPiece(G, crowded)];
+    if (hand.every(p => fitsAnywhere(G.b, p.s))) break;
+  }
+  G.h = hand;
+}
+
+/* ---------- puan kuralları ---------- */
+const SCORE = { LINE: 80, MULTI: 0.5, CLEAN: 300, COMBO_KEEP: 3, COMBO_MAX: 12 };
+const MODES = { classic: { power: true, revive: true }, daily: { power: false, revive: false }, duel: { power: false, revive: false }, duelc: { power: false, revive: false } };
+
+function newGame(seed, mode) {
+  const G = { v: 1, mode, b: Array(N * N).fill(0), h: [null, null, null], rs: seed >>> 0, sc: 0, cb: 0, miss: 0, turn: 0, pl: 0, ln: 0, mx: 0, over: false, rev: false, pw: 0, clean: 0 };
+  deal(G); return G;
+}
+const cellsOf = s => SHAPES[s].cells;
+function canPlace(b, s, x, y) {
+  for (const [dx, dy] of cellsOf(s)) { const cx = x + dx, cy = y + dy; if (cx < 0 || cy < 0 || cx >= N || cy >= N || b[cy * N + cx]) return false; }
+  return true;
+}
+function fitsAnywhere(b, s) {
+  const S = SHAPES[s];
+  for (let y = 0; y <= N - S.ht; y++) for (let x = 0; x <= N - S.wd; x++) if (canPlace(b, s, x, y)) return true;
+  return false;
+}
+/* yerleştirince dolacak satır/sütunlar (önizleme ve puan için) */
+function linesAfter(b, s, x, y) {
+  const t = b.slice(); for (const [dx, dy] of cellsOf(s)) t[(y + dy) * N + x + dx] = 1;
+  const rows = [], cols = [];
+  for (let i = 0; i < N; i++) {
+    let r = true, c = true;
+    for (let j = 0; j < N; j++) { if (!t[i * N + j]) r = false; if (!t[j * N + i]) c = false; }
+    if (r) rows.push(i); if (c) cols.push(i);
+  }
+  return { rows, cols };
+}
+function linePoints(L) { return Math.round(SCORE.LINE * L * (1 + SCORE.MULTI * (L - 1))); }
+function checkOver(G) {
+  const left = G.h.filter(Boolean);
+  G.over = left.length > 0 && !left.some(p => fitsAnywhere(G.b, p.s));
+  return G.over;
+}
+/* tek bir parça yerleştirme; G'yi değiştirir, olayları döndürür */
+function placePiece(G, i, x, y, noDeal) {   // noDeal: oyun tarafı yeni parçaları sunucudan bekler
+  if (G.over) return { ok: false, err: "over" };
+  i = i | 0; x = x | 0; y = y | 0;
+  const p = G.h[i]; if (!p) return { ok: false, err: "noPiece" };
+  if (!canPlace(G.b, p.s, x, y)) return { ok: false, err: "noFit" };
+  const { rows, cols } = linesAfter(G.b, p.s, x, y);
+  const placed = cellsOf(p.s).map(([dx, dy]) => (y + dy) * N + x + dx);
+  for (const k of placed) G.b[k] = p.c;
+  let pts = placed.length; const L = rows.length + cols.length;
+  const cleared = new Set();
+  rows.forEach(r => { for (let j = 0; j < N; j++) cleared.add(r * N + j); });
+  cols.forEach(c => { for (let j = 0; j < N; j++) cleared.add(j * N + c); });
+  let clean = false;
+  if (L > 0) {
+    G.cb = Math.min(SCORE.COMBO_MAX, G.cb + 1); G.miss = 0;
+    pts += linePoints(L) * G.cb;
+    for (const k of cleared) G.b[k] = 0;
+    if (G.b.every(v => !v)) { clean = true; pts += SCORE.CLEAN * G.cb; G.clean++; }
+    G.ln += L; G.mx = Math.max(G.mx, G.cb);
+  } else if (++G.miss >= SCORE.COMBO_KEEP) { G.cb = 0; }
+  G.sc += pts; G.pl++; G.h[i] = null;
+  if (!G.h.some(Boolean)) { if (noDeal) G.h = [null, null, null]; else deal(G); }
+  checkOver(G);
+  return { ok: true, pts, lines: L, rows, cols, cleared: [...cleared], placed, combo: G.cb, clean, color: p.c };
+}
+/* güçlendirmeler (sadece Klasik): h = çekiç (3x3 alanı kırar), r = döndür, n = parçaları yenile */
+const POWERS = ["h", "r", "n"];
+function usePower(G, op) {
+  if (!MODES[G.mode] || !MODES[G.mode].power) return { ok: false, err: "noPower" };
+  if (op.t === "h") {
+    const x = op.x | 0, y = op.y | 0; if (x < 0 || y < 0 || x >= N || y >= N) return { ok: false, err: "bad" };
+    const hit = [];
+    for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (xx >= 0 && yy >= 0 && xx < N && yy < N && G.b[yy * N + xx]) { hit.push(yy * N + xx); G.b[yy * N + xx] = 0; }
+    if (!hit.length) return { ok: false, err: "empty" };
+    G.pw++; G.over = false; checkOver(G); return { ok: true, hit };
+  }
+  if (op.t === "r") {
+    const p = G.h[op.i | 0]; if (!p) return { ok: false, err: "noPiece" };
+    const ns = rotateShape(p.s); if (ns === p.s) return { ok: false, err: "noRotate" };
+    p.s = ns; G.pw++; G.over = false; checkOver(G); return { ok: true };
+  }
+  if (op.t === "n") { deal(G); G.pw++; G.over = false; checkOver(G); return { ok: true }; }
+  return { ok: false, err: "bad" };
+}
+/* Devam et (Klasik, oyun başına 1 kez): ortadaki 4 satırı temizler ve yeni parçalar verir */
+function reviveGame(G) {
+  if (!G.over || G.rev || !MODES[G.mode].revive) return false;
+  for (let y = 2; y <= 5; y++) for (let x = 0; x < N; x++) G.b[y * N + x] = 0;
+  G.rev = true; G.over = false; deal(G); checkOver(G); return true;
+}
+/* oyuncuya gösterilen durum (rastgele sayı durumu gizli kalır: sıradaki parçalar tahmin edilemez) */
+const publicGame = G => ({ mode: G.mode, b: G.b, h: G.h, sc: G.sc, cb: G.cb, miss: G.miss, turn: G.turn, pl: G.pl, ln: G.ln, mx: G.mx, over: G.over, rev: G.rev });
+
+/* ---------- ekonomi ---------- */
+const ECON = {
+  START_COINS: 300,
+  COIN_PER_PTS: { classic: 60, daily: 30, duel: 60, duelc: 60 },   // her X puan = 1 altın
+  COIN_CAP: { classic: 300, daily: 300, duel: 200, duelc: 200 },    // oyun başına en fazla
+  PASS_MULT: 1.5,
+  POWER_COST: { h: 150, r: 100, n: 120 },
+  REVIVE_COST: 250,
+  FREE_POWER: 1, FREE_POWER_PASS: 2,                                // her gün bedava güçlendirme (her türden)
+  STREAK: [50, 75, 100, 125, 150, 200, 300],
+  DQ_REWARD: 60, DQ_BONUS: 150,
+  REF_NEW: 300, REF_INVITER: 500, REF_DAYS: 3,                      // davet edilen 3 farklı gün oynayınca
+  DUEL_WIN: 30, DUEL_WIN_DAILY: 5,
+  TEAM_COST: 500,
+  MAX_LEVEL: 100,
+};
+const THEMES = {
+  classic: { coins: 0 }, wood: { coins: 3000, stars: "th_wood" }, candy: { coins: 6000, stars: "th_candy" },
+  neon: { stars: "th_neon" }, gold: { stars: "th_gold" }, galaxy: { pass: true },
+};
+const STARS_ITEMS = {
+  starter: { stars: 49, once: true },                  // candy teması + 5'er güçlendirme + 1000 altın
+  pass30: { stars: 199 },                              // Usta Pass 30 gün
+  th_wood: { stars: 50, theme: "wood" }, th_candy: { stars: 75, theme: "candy" },
+  th_neon: { stars: 100, theme: "neon" }, th_gold: { stars: 150, theme: "gold" },
+  pw_h: { stars: 25, power: "h", n: 5 }, pw_r: { stars: 25, power: "r", n: 5 }, pw_n: { stars: 25, power: "n", n: 5 },
+  pw_all: { stars: 99, all: 10 },
+  c_s: { stars: 25, coins: 600 }, c_m: { stars: 100, coins: 3000 }, c_l: { stars: 250, coins: 8500 },
+};
+const TEAM = { MAX: 10, PRIZES: [1000, 600, 300] };
+const WEEK_PRIZES = [3000, 2000, 1000];
+const DQ_POOL = [
+  { id: "games", goals: [2, 3, 5] },                 // oyun bitir
+  { id: "lines", goals: [20, 40, 60] },              // satır/sütun patlat
+  { id: "combo", goals: [3, 4, 5], max: true },      // bir oyunda ×N kombo
+  { id: "score", goals: [1000, 2000, 3000], max: true },   // tek oyunda N puan
+  { id: "daily", goals: [1] },                       // Günün Bulmacası'nı bitir
+  { id: "duel", goals: [1] },                        // düello oyna ya da gönder
+  { id: "pieces", goals: [60, 100, 150] },           // parça yerleştir
+  { id: "power", goals: [1] },                       // güçlendirme kullan
+];
+
+function weekKey(now) { return Math.floor((now / 864e5 + 3) / 7); }
+function trDay(now) { return Math.floor((now + 3 * 3600e3) / 864e5); }
+function hrand(n, salt) {
+  let x = (Math.imul(n | 0, 0x9E3779B1) ^ Math.imul((salt | 0) + 1, 0x85EBCA77)) >>> 0;
+  x ^= x >>> 15; x = Math.imul(x, 0x2C1B3C6D) >>> 0; x ^= x >>> 12; x = Math.imul(x, 0x297A2D39) >>> 0; x ^= x >>> 15;
+  return (x >>> 0) / 4294967296;
+}
+function dailyQuests(day) {
+  const pick = [];
+  for (let k = 0; pick.length < 3 && k < 40; k++) { const i = Math.floor(hrand(day, 20 + k) * DQ_POOL.length); if (!pick.includes(i)) pick.push(i); }
+  for (let i = 0; pick.length < 3; i++) if (!pick.includes(i)) pick.push(i);
+  return pick.map((i, k) => { const q = DQ_POOL[i]; return { id: q.id, max: !!q.max, goal: q.goals[Math.floor(hrand(day, 60 + k) * q.goals.length)] }; });
+}
+function xpFor(level) { return level <= 1 ? 0 : Math.round(1500 * Math.pow(level - 1, 1.55)); }   // seviyeye ulaşmak için toplam XP
+function levelOf(xp) { let L = 1; while (L < ECON.MAX_LEVEL && xp >= xpFor(L + 1)) L++; return L; }
+function levelReward(L) { return 100 + 20 * L; }
+
+function newState(now) {
+  return {
+    v: 1, created: now, coins: ECON.START_COINS, xp: 0, level: 1, best: 0, games: 0, lines: 0, pieces: 0,
+    inv: { h: 1, r: 1, n: 1 }, free: { day: 0, h: 0, r: 0, n: 0 },
+    themes: ["classic"], theme: "classic", passUntil: 0, starterBought: false,
+    streak: 0, streakDay: 0, dq: { day: 0, p: {}, c: [false, false, false], b: false },
+    weekId: weekKey(now), weekScore: 0, prevWeekId: 0, prevWeekScore: 0,
+    dailyDay: 0, dailyScore: 0, duelWins: 0, duelLosses: 0, duelWinDay: 0, duelWinToday: 0,
+    playDays: 0, lastPlayDay: 0, refBy: 0, refCount: 0, refPaid: false,
+    tutorial: 0, flags: {}, savedAt: now,
+  };
+}
+function normalize(S, now) {
+  const d = newState(now);
+  for (const k of Object.keys(d)) if (S[k] === undefined || S[k] === null) S[k] = d[k];
+  for (const p of POWERS) { if (!(S.inv[p] >= 0)) S.inv[p] = 0; }
+  const wk = weekKey(now);
+  if (S.weekId !== wk) { S.prevWeekId = S.weekId; S.prevWeekScore = S.weekScore; S.weekId = wk; S.weekScore = 0; }
+  freeOf(S, now);
+  S.level = levelOf(S.xp);
+  return S;
+}
+const passActive = (S, now) => (S.passUntil || 0) > now;
+function freeOf(S, now) {                                   // her gün yenilenen bedava güçlendirmeler
+  const day = trDay(now);
+  if (!S.free || S.free.day !== day) { const n = passActive(S, now) ? ECON.FREE_POWER_PASS : ECON.FREE_POWER; S.free = { day, h: n, r: n, n: n }; }
+  return S.free;
+}
+const powerCount = (S, now, p) => (freeOf(S, now)[p] || 0) + (S.inv[p] || 0);
+function spendPower(S, now, p) {
+  const f = freeOf(S, now);
+  if (f[p] > 0) { f[p]--; return true; }
+  if (S.inv[p] > 0) { S.inv[p]--; return true; }
+  return false;
+}
+const themeOwned = (S, now, id) => id === "classic" || (S.themes || []).includes(id) || (THEMES[id] && THEMES[id].pass && passActive(S, now));
+function dqOf(S, now) { const day = trDay(now); if (!S.dq || S.dq.day !== day) S.dq = { day, p: {}, c: [false, false, false], b: false }; return S.dq; }
+function dqAdd(S, now, key, n, isMax) { const d = dqOf(S, now); d.p[key] = isMax ? Math.max(d.p[key] || 0, n) : (d.p[key] || 0) + n; }
+const streakNext = (S, now) => (S.streakDay === trDay(now) - 1 ? (S.streak % 7) + 1 : 1);
+const canDaily = (S, now) => S.streakDay !== trDay(now);
+
+/* bitmiş oyunun ödülleri (sunucu hesaplar; oyun sadece gösterir) */
+function gameCoins(S, G, now) {
+  const m = G.mode, base = Math.min(ECON.COIN_CAP[m] || 0, Math.floor(G.sc / (ECON.COIN_PER_PTS[m] || 40)));
+  return Math.round(base * (passActive(S, now) ? ECON.PASS_MULT : 1));
+}
+function applyGameResult(S, G, now) {
+  const out = { score: G.sc, coins: gameCoins(S, G, now), xp: G.sc, levelUps: [], newBest: false };
+  S.coins += out.coins; S.games++; S.lines += G.ln; S.pieces += G.pl;
+  const before = S.level; S.xp += G.sc; S.level = levelOf(S.xp);
+  for (let L = before + 1; L <= S.level; L++) { const r = levelReward(L); S.coins += r; out.levelUps.push({ level: L, coins: r }); }
+  if (G.mode === "classic" && G.sc > S.best) { S.best = G.sc; out.newBest = true; }
+  if (G.mode === "daily") { S.dailyDay = trDay(now); S.dailyScore = G.sc; S.weekScore += G.sc; dqAdd(S, now, "daily", 1); }
+  if (G.mode === "duel" || G.mode === "duelc") dqAdd(S, now, "duel", 1);
+  dqAdd(S, now, "games", 1); dqAdd(S, now, "lines", G.ln); dqAdd(S, now, "pieces", G.pl);
+  dqAdd(S, now, "combo", G.mx, true); dqAdd(S, now, "score", G.sc, true);
+  if (G.pw) dqAdd(S, now, "power", G.pw);
+  const day = trDay(now); if (S.lastPlayDay !== day) { S.lastPlayDay = day; S.playDays++; }
+  return out;
+}
+
+/* ---------- oyun dışı eylemler (günlük ödül, mağaza, görevler) ---------- */
+function apply(S, a, now) {
+  const ok = (x) => Object.assign({ ok: true }, x || {}), err = e => ({ ok: false, err: e });
+  switch (a.type) {
+    case "daily": {
+      if (!canDaily(S, now)) return err("claimed");
+      const d = streakNext(S, now), gain = ECON.STREAK[d - 1] * (passActive(S, now) ? 2 : 1);
+      S.streak = d; S.streakDay = trDay(now); S.coins += gain;
+      if (d === 7) for (const p of POWERS) S.inv[p]++;
+      return ok({ gain, day: d });
+    }
+    case "buyPower": {
+      const p = String(a.id); if (!ECON.POWER_COST[p]) return err("bad");
+      if (S.coins < ECON.POWER_COST[p]) return err("noCoins");
+      S.coins -= ECON.POWER_COST[p]; S.inv[p]++; return ok();
+    }
+    case "buyTheme": {
+      const t = THEMES[a.id]; if (!t || !t.coins) return err("bad");
+      if (themeOwned(S, now, a.id)) return err("owned");
+      if (S.coins < t.coins) return err("noCoins");
+      S.coins -= t.coins; S.themes.push(a.id); S.theme = a.id; return ok();
+    }
+    case "setTheme": { if (!THEMES[a.id] || !themeOwned(S, now, a.id)) return err("locked"); S.theme = a.id; return ok(); }
+    case "dq": {
+      const d = dqOf(S, now), i = Math.floor(Number(a.i));
+      if (i === 3) {
+        if (d.b) return err("claimed"); if (!d.c.every(Boolean)) return err("notDone");
+        d.b = true; S.coins += ECON.DQ_BONUS; S.inv.h++; return ok({ gain: ECON.DQ_BONUS, bonus: true });
+      }
+      const q = dailyQuests(d.day)[i]; if (!q) return err("bad");
+      if (d.c[i]) return err("claimed"); if ((d.p[q.id] || 0) < q.goal) return err("notDone");
+      d.c[i] = true; S.coins += ECON.DQ_REWARD; return ok({ gain: ECON.DQ_REWARD });
+    }
+    case "tutorial": S.tutorial = 1; return ok();
+    case "flag": { const k = String(a.id || ""); if (!/^[a-z]{2,12}$/.test(k)) return err("bad"); S.flags[k] = 1; return ok(); }
+  }
+  return err("bad");
+}
+
+/* ---------- Stars satın alımları ---------- */
+function grant(S, item, now) {
+  const it = STARS_ITEMS[item]; if (!it) return null;
+  if (item === "starter") { if (!S.themes.includes("candy")) S.themes.push("candy"); for (const p of POWERS) S.inv[p] += 5; S.coins += 1000; S.starterBought = true; return { coins: 1000 }; }
+  if (item === "pass30") { S.passUntil = Math.max(now, S.passUntil || 0) + 30 * 864e5; S.free = null; freeOf(S, now); return {}; }
+  if (it.theme) { if (!S.themes.includes(it.theme)) S.themes.push(it.theme); S.theme = it.theme; return {}; }
+  if (it.power) { S.inv[it.power] += it.n; return {}; }
+  if (it.all) { for (const p of POWERS) S.inv[p] += it.all; return {}; }
+  if (it.coins) { S.coins += it.coins; return { coins: it.coins }; }
+  return null;
+}
+function revoke(S, item, now) {
+  const it = STARS_ITEMS[item]; if (!it) return false;
+  const takeInv = (p, n) => { S.inv[p] = Math.max(0, S.inv[p] - n); };
+  if (item === "starter") { S.themes = S.themes.filter(t => t !== "candy"); POWERS.forEach(p => takeInv(p, 5)); S.coins = Math.max(0, S.coins - 1000); }
+  else if (item === "pass30") S.passUntil = Math.max(now, (S.passUntil || 0) - 30 * 864e5);
+  else if (it.theme) S.themes = S.themes.filter(t => t !== it.theme);
+  else if (it.power) takeInv(it.power, it.n);
+  else if (it.all) POWERS.forEach(p => takeInv(p, it.all));
+  else if (it.coins) S.coins = Math.max(0, S.coins - it.coins);
+  if (!themeOwned(S, now, S.theme)) S.theme = "classic";
+  return true;
+}
+const starsPriceOf = item => (STARS_ITEMS[item] ? STARS_ITEMS[item].stars : 0);
+
+/* =====================================================================
+   BLOK USTASI — oyun (Telegram Mini App)
+   Skor ve ödüller sunucuda hesaplanır; burası sadece gösterir ve hamleleri gönderir.
+   ===================================================================== */
+const CLIENT_VERSION = "1";
+const CONFIG = {
+  API_URL: "https://blok-ustasi.mustafaaunver.workers.dev",   // Cloudflare Worker adresin
+  BOT_USERNAME: "",                                             // sunucudan otomatik gelir
+  CHANNEL_URL: "",                                              // sunucudan otomatik gelir
+  WEBAPP_URL: "https://mustafanver.github.io/blok-ustasi/",
+  STORAGE_KEY: "blok_ustasi_v1",
+};
+
+/* ---------------- dil ---------------- */
+const I18N = {
+tr: {
+  logo: "BLOK USTASI", tagline: "YERLEŞTİR · PATLAT · REKOR KIR",
+  navPlay: "OYNA", navDuel: "DÜELLO", navRank: "SIRALAMA", navShop: "MAĞAZA", navFriends: "ARKADAŞ",
+  stBest: "REKOR", stLevel: "SEVİYE", stStreak: "GÜN SERİSİ",
+  play: "▶ OYNA", cont: "▶ DEVAM ET", contSub: "Skor {s}", newGame: "Yeni oyun başlat",
+  dailyTitle: "📅 GÜNÜN BULMACASI", dailyDesc: "Her gün 1 resmi hak, güçlendirme yok. Skorun günün sıralamasına ve haftalık yarışa yazılır.",
+  dailyPlay: "▶ BULMACAYI OYNA", dailyResume: "▶ BULMACAYA DEVAM", dailyDoneL: "Bugünkü skorun", dailyNext: "Yeni bulmaca {t} sonra",
+  dailyRankBtn: "🏆 Sıralama", share: "📤 Paylaş",
+  streakTitle: "🔥 GÜNLÜK ÖDÜL", dayN: "{d}. gün", streakClaim: "+{n} 🪙 AL", streakDone: "✓ Bugünkü ödül alındı · yarın yine gel",
+  day7: "+🧰",
+  dqTitle: "🎯 GÜNÜN GÖREVLERİ", dqReset: "{t} sonra yenilenir",
+  dq_games: "{g} oyun bitir", dq_lines: "{g} satır/sütun patlat", dq_combo: "Bir oyunda ×{g} kombo yap", dq_score: "Tek oyunda {g} puan yap",
+  dq_daily: "Günün Bulmacası'nı bitir", dq_duel: "Bir düello oyna", dq_pieces: "{g} parça yerleştir", dq_power: "Bir güçlendirme kullan",
+  dqBonus: "Hepsini bitir", dqBonusR: "+150 🪙 ve 1 🔨", claim: "AL", done: "✓",
+  chTitle: "📢 Duyuru kanalına katıl", chDesc: "Yenilikler ve haftalık ödüller burada · +200 🪙", chJoin: "Katıl", chCheck: "Kontrol et",
+  mClassic: "KLASİK", mDaily: "GÜNÜN BULMACASI", mDuel: "DÜELLO", mDuelc: "DÜELLO HAZIRLA",
+  score: "SKOR", bestL: "🏆 Rekor {n}", newBestLive: "🏆 YENİ REKOR!", target: "🎯 {name}: {n}", targetPassed: "🎉 {name} geçildi!",
+  dailyOne: "1 resmi hak · güçlendirme yok", duelcInfo: "Bu skor arkadaşına gönderilecek",
+  pwHammer: "Çekiç", pwRotate: "Döndür", pwNew: "Yenile",
+  hintHammer: "🔨 Kırmak istediğin yere dokun (3×3 alan)", hintRotate: "🔄 Döndürmek istediğin parçaya dokun", hintPick: "Bir güçlendirme seç",
+  hintDrag: "👆 Parçayı sürükle ve tahtaya bırak", hintLine: "Bir satırı ya da sütunu doldur → patlar! Arka arkaya patlatırsan KOMBO 🔥",
+  hintNoPw: "Bu modda güçlendirme yok", waitNet: "Bağlantı bekleniyor…", cancel: "Vazgeç",
+  bnCombo: "KOMBO ×{n}", bn2: "SÜPER!", bn3: "MUHTEŞEM!", bn4: "EFSANE!", bnClean: "TERTEMİZ!", bnPassed: "GEÇTİN!", bnRecord: "YENİ REKOR!",
+  pauseT: "Duraklatıldı", resume: "▶ Devam", restart: "🔄 Yeni oyun", restartQ: "Bu oyun şimdiki skoruyla biter ve yenisi başlar. Emin misin?",
+  endGame: "🏳 Oyunu bitir", endQ: "Oyun şimdiki skorunla bitecek. Emin misin?", toHome: "🏠 Ana sayfa (sonra devam et)", yes: "Evet", no: "Hayır",
+  overT: "Yer kalmadı! 😮", overP: "Bir güçlendirme kullanabilir ya da devam edebilirsin.", revive: "▶ Devam et · {n} 🪙", reviveSub: "Ortadaki 4 satır temizlenir",
+  usePower: "🔨 Güçlendirme kullan", finish: "Bitir",
+  resT: "Oyun bitti", resBest: "Yeni rekor! 🎉", resDailyT: "Bulmaca tamam! 📅", resDailyRank: "Bugün #{r} / {of}",
+  resDuelWin: "Kazandın! ⚔️", resDuelLose: "Bu sefer olmadı 😅", resDuelTie: "Berabere! 🤝", resDuelcT: "Düellon hazır! ⚔️",
+  resDuelcP: "Arkadaşına gönder; aynı bloklarla senin skorunu geçmeye çalışsın.", youVs: "Sen {a} · {name} {b}",
+  cCoins: "+{n} 🪙", cXp: "+{n} XP", cLines: "{n} satır", cCombo: "En iyi kombo ×{n}", cLevel: "⭐ Seviye {l}! +{n} 🪙", cDuelBonus: "+{n} 🪙 galibiyet",
+  again: "🔄 Tekrar oyna", sendDuel: "📤 Arkadaşına gönder", rematch: "⚔️ Rövanş düellosu gönder", home: "Ana sayfa", shareScore: "📤 Skorunu paylaş",
+  duelTitle: "Düello", duelHow: "Bir oyun oyna ve skorunu arkadaşına gönder. O da aynı bloklarla oynar — senin skorunu geçebilecek mi?",
+  duelNew: "⚔️ YENİ DÜELLO HAZIRLA", duelResume: "▶ DÜELLO OYUNUNA DEVAM", duelMine: "📤 GÖNDERDİKLERİN", duelPlayed: "🎯 OYNADIKLARIN",
+  duelEmpty: "Henüz düello yok.", duelN: "{n} kişi oynadı · {b} kişi geçti", duelSend: "Gönder", duelWinsLbl: "GALİBİYET", duelLossLbl: "MAĞLUBİYET", duelPerWin: "🪙 / GALİBİYET",
+  duelInvite: "{name} seni düelloya çağırdı!", duelInviteP: "Skoru: {n}\nAynı bloklarla başlayacaksın. Geçebilir misin?", accept: "⚔️ Kabul et", later: "Sonra",
+  duelOwnT: "Bu senin düellon", duelOwnP: "Arkadaşlarına gönder; kimler oynadı burada görünür.", duelResults: "Sonuçlar", duelGone: "Bu düellonun süresi dolmuş.",
+  duelPlayedT: "Bu düelloyu oynadın", noDuel: "Düello bulunamadı.", win: "Kazandın", lose: "Kaybettin", tie: "Berabere", resumeDuel: "▶ Devam et",
+  shareDailyText: "Blok Ustası'nda Günün Bulmacası'nı {n} puanla bitirdim! 🧩 Sen kaç yaparsın?",
+  rankTitle: "Sıralama", tabToday: "BUGÜN", tabWeek: "HAFTA", tabAll: "REKOR", tabTeams: "TAKIM",
+  rankNote_daily: "Bugünkü Günün Bulmacası skorları", rankNote_week: "Bu haftaki bulmaca skorlarının toplamı · Pazartesi ilk 3'e 3.000 / 2.000 / 1.000 🪙",
+  rankNote_all: "Klasik moddaki en yüksek skorlar", rankNote_teams: "Üyelerin bu haftaki bulmaca puanları · ilk 3 takımın üyelerine ödül",
+  you: "Sen", rankEmpty: "Henüz kimse yok. İlk sen ol!", rankOffline: "Sıralama oyun Telegram'da açılınca görünür.", members: "{n} üye",
+  shopTitle: "Mağaza", passT: "💎 Usta Pass", passL1: "🌌 Galaksi teması", passL2: "🪙 Oyunlardan %50 fazla altın", passL3: "🎁 Günlük ödül ×2",
+  passL4: "🔨 Her gün 2'şer bedava güçlendirme", passL5: "💎 Sıralamada rozet", passBuy: "⭐ 199 · 30 gün", passActive: "✓ Aktif · {d} gün kaldı", passExtend: "⭐ 199 · +30 gün uzat",
+  starterT: "🎁 Başlangıç Paketi", starterD: "🍬 Şeker teması + her güçlendirmeden 5 + 1.000 🪙", starterOnce: "Tek seferlik",
+  themesT: "🎨 TEMALAR", th_classic: "Klasik", th_wood: "Ahşap", th_candy: "Şeker", th_neon: "Neon", th_gold: "Altın", th_galaxy: "Galaksi",
+  owned: "✓ Sende", using: "✓ Seçili", passOnly: "💎 Pass", free: "Bedava",
+  powersT: "🧰 GÜÇLENDİRMELER", pwName_h: "🔨 Çekiç", pwName_r: "🔄 Döndür", pwName_n: "🎲 Yenile",
+  pwDesc_h: "3×3 alandaki blokları kırar", pwDesc_r: "Bir parçayı 90° çevirir", pwDesc_n: "Elindeki parçaları değiştirir",
+  have: "Sende {n}", freeToday: "+{n} bedava bugün", pwAllT: "🧰 Güç Sandığı", pwAllD: "Her güçlendirmeden 10 tane", x5: "×5",
+  coinsT: "🪙 ALTIN", c_s: "Altın Kesesi", c_m: "Altın Sandığı", c_l: "Altın Kasası",
+  shopNote: "Satın alımlar Telegram Yıldızları (⭐) ile yapılır. Oyundaki altın sadece oyun içinde kullanılır, paraya çevrilemez.",
+  buyQT: "Satın al", buyQ: "{name} {p} 🪙 karşılığında alınsın mı?", buy: "Al",
+  frTitle: "Arkadaşlar", inviteT: "👥 ARKADAŞINI DAVET ET",
+  inviteD: "Davetinle gelen arkadaşın +300 🪙 ile başlar. 3 farklı gün oynayınca sen +500 🪙 ve her güçlendirmeden 1 tane alırsın.",
+  copy: "Kopyala", copied: "Kopyalandı ✓", inviteBtn: "📤 Davet gönder", inviteText: "Blok Ustası'nda benimle yarış! 🧩 Davetimle gel, 300 altınla başla:",
+  frListT: "👥 DAVET ETTİKLERİN · {n}", frDays: "{d}/{n} gün", frPaid: "✓ Ödül alındı", frEmpty: "Henüz davet ettiğin kimse yok.",
+  teamT: "🛡 TAKIM", teamD: "Takım kur ya da bir takıma katıl. Üyelerin Günün Bulmacası puanları toplanır; haftanın ilk 3 takımındaki herkes ödül alır.",
+  teamName: "Takım adı", teamCreate: "Kur · {n} 🪙", teamCode: "Takım kodu", teamJoin: "Katıl", teamLeave: "Takımdan ayrıl",
+  teamLeaveQ: "Takımdan ayrılmak istiyor musun? 12 saat başka takıma katılamazsın.", teamInvite: "📤 Takıma davet et",
+  teamInviteText: "Blok Ustası'nda takımıma katıl! 🛡 Takım: {name} · Kod: {code}", teamWeek: "Bu hafta {s} puan", teamMembers: "ÜYELER · {n}/{m}",
+  joinTeamQ: "{code} kodlu takıma katılmak ister misin?",
+  setTitle: "Ayarlar", sound: "🔊 Ses efektleri", haptic: "📳 Titreşim", lang: "🌐 Dil", howTo: "❓ Nasıl oynanır?", channel: "📢 Duyuru kanalı",
+  version: "Sürüm {v}", offlineNote: "⚠️ Sunucuya bağlanılamıyor, internetini kontrol et.",
+  howT: "Nasıl oynanır?", howP: "• Parçaları sürükleyip 8×8 tahtaya bırak.\n• Bir satırı ya da sütunu tamamen doldur → patlar.\n• Aynı anda birden çok çizgi = çok daha fazla puan.\n• Arka arkaya patlatırsan kombo artar 🔥 (3 hamle boyunca patlatmazsan sıfırlanır).\n• Tahtayı tamamen temizlersen büyük bonus!\n• Elindeki parçaların hiçbiri sığmazsa oyun biter.", ok: "Tamam",
+  tDaily: "{d}. gün ödülü: +{n} 🪙", tDq: "Görev tamam: +{n} 🪙", tChannel: "Teşekkürler! +200 🪙",
+  gr_item: "🎁 {name} hesabına eklendi!", gr_coins: "+{n} 🪙 eklendi", gr_prize: "🏆 Haftanın #{r} ustası oldun! +{n} 🪙", gr_tprize: "🛡 Takımın haftanın #{r} takımı! +{n} 🪙",
+  gr_gift: "🎁 Hediye: +{n} 🪙", gr_welcome: "🎉 Davetle geldin: +{n} 🪙", gr_refpay: "👥 Davet ödülü: +{n} 🪙 ve güçlendirmeler!", gr_revoke: "Bir satın alma iade edildi",
+  payOk: "Ödeme alındı, teşekkürler! 🎉", payFail: "Ödeme tamamlanmadı", payErr: "Ödeme açılamadı, tekrar dene", starsNeedServer: "Satın almak için oyunu Telegram'da aç",
+  resumed: "Kaldığın yerden devam 👍", sessionExpired: "Oturum yenilenmeli: oyunu kapatıp yeniden aç", needTg: "Bu özellik için oyunu Telegram'da aç",
+  item_starter: "Başlangıç Paketi", item_pass30: "Usta Pass", item_th_wood: "Ahşap Tema", item_th_candy: "Şeker Tema", item_th_neon: "Neon Tema", item_th_gold: "Altın Tema",
+  item_pw_h: "5 Çekiç", item_pw_r: "5 Döndür", item_pw_n: "5 Yenile", item_pw_all: "Güç Sandığı", item_c_s: "Altın Kesesi", item_c_m: "Altın Sandığı", item_c_l: "Altın Kasası",
+  err_noCoins: "Yeterli altının yok 🪙", err_claimed: "Zaten alındı", err_notDone: "Görev henüz bitmedi", err_locked: "Bu tema kilitli", err_owned: "Bu sende zaten var",
+  err_notMember: "Kanalda görünmüyorsun. Katıldıktan sonra tekrar dene.", err_inTeam: "Zaten bir takımdasın", err_cooldown: "Takımdan ayrıldıktan sonra 12 saat beklemelisin",
+  err_noTeam: "Bu kodla takım bulunamadı", err_teamFull: "Takım dolu", err_badName: "Takım adı en az 3 harf olmalı", err_dailyDone: "Bugünün bulmacasını oynadın. Yarın yenisi gelir!",
+  err_busy: "Bir saniye, tekrar dene", err_noPower: "Güçlendirmen kalmadı", err_net: "Bağlantı sorunu, tekrar dene", err_sync: "Oyun sunucuyla eşitlendi",
+  err_ownDuel: "Bu senin düellon 🙂", err_duelOld: "Bu düellonun süresi dolmuş", err_duelPlayed: "Bu düelloyu zaten oynadın", err_noDuel: "Düello bulunamadı",
+  err_noRevive: "Devam hakkı yok", err_server: "Sunucu hatası, tekrar dene", err_empty: "Orada kırılacak blok yok", err_noRotate: "Bu parça dönünce aynı kalıyor",
+},
+en: {
+  logo: "BLOCK MASTER", tagline: "PLACE · BLAST · BEAT YOUR RECORD",
+  navPlay: "PLAY", navDuel: "DUEL", navRank: "RANKING", navShop: "SHOP", navFriends: "FRIENDS",
+  stBest: "BEST", stLevel: "LEVEL", stStreak: "DAY STREAK",
+  play: "▶ PLAY", cont: "▶ CONTINUE", contSub: "Score {s}", newGame: "Start a new game",
+  dailyTitle: "📅 TODAY'S PUZZLE", dailyDesc: "One official try per day, no power-ups. Your score goes to today's ranking and the weekly race.",
+  dailyPlay: "▶ PLAY THE PUZZLE", dailyResume: "▶ CONTINUE PUZZLE", dailyDoneL: "Your score today", dailyNext: "New puzzle in {t}",
+  dailyRankBtn: "🏆 Ranking", share: "📤 Share",
+  streakTitle: "🔥 DAILY REWARD", dayN: "Day {d}", streakClaim: "CLAIM +{n} 🪙", streakDone: "✓ Claimed today · come back tomorrow", day7: "+🧰",
+  dqTitle: "🎯 DAILY QUESTS", dqReset: "Resets in {t}",
+  dq_games: "Finish {g} games", dq_lines: "Blast {g} rows/columns", dq_combo: "Reach a ×{g} combo in one game", dq_score: "Score {g} in one game",
+  dq_daily: "Finish Today's Puzzle", dq_duel: "Play a duel", dq_pieces: "Place {g} pieces", dq_power: "Use a power-up",
+  dqBonus: "Finish them all", dqBonusR: "+150 🪙 and 1 🔨", claim: "CLAIM", done: "✓",
+  chTitle: "📢 Join the news channel", chDesc: "Updates and weekly prizes · +200 🪙", chJoin: "Join", chCheck: "Check",
+  mClassic: "CLASSIC", mDaily: "TODAY'S PUZZLE", mDuel: "DUEL", mDuelc: "DUEL SETUP",
+  score: "SCORE", bestL: "🏆 Best {n}", newBestLive: "🏆 NEW RECORD!", target: "🎯 {name}: {n}", targetPassed: "🎉 Beat {name}!",
+  dailyOne: "1 official try · no power-ups", duelcInfo: "This score will be sent to your friend",
+  pwHammer: "Hammer", pwRotate: "Rotate", pwNew: "Refresh",
+  hintHammer: "🔨 Tap where to smash (3×3 area)", hintRotate: "🔄 Tap the piece to rotate", hintPick: "Pick a power-up",
+  hintDrag: "👆 Drag a piece onto the board", hintLine: "Fill a row or column → it blasts! Blast in a row for a COMBO 🔥",
+  hintNoPw: "No power-ups in this mode", waitNet: "Waiting for connection…", cancel: "Cancel",
+  bnCombo: "COMBO ×{n}", bn2: "GREAT!", bn3: "AMAZING!", bn4: "LEGENDARY!", bnClean: "SPOTLESS!", bnPassed: "YOU BEAT IT!", bnRecord: "NEW RECORD!",
+  pauseT: "Paused", resume: "▶ Resume", restart: "🔄 New game", restartQ: "This game ends with its current score and a new one starts. Sure?",
+  endGame: "🏳 End game", endQ: "The game will end with your current score. Sure?", toHome: "🏠 Home (continue later)", yes: "Yes", no: "No",
+  overT: "No space left! 😮", overP: "Use a power-up or continue.", revive: "▶ Continue · {n} 🪙", reviveSub: "Clears the middle 4 rows",
+  usePower: "🔨 Use a power-up", finish: "Finish",
+  resT: "Game over", resBest: "New record! 🎉", resDailyT: "Puzzle done! 📅", resDailyRank: "Today #{r} / {of}",
+  resDuelWin: "You won! ⚔️", resDuelLose: "Not this time 😅", resDuelTie: "It's a tie! 🤝", resDuelcT: "Your duel is ready! ⚔️",
+  resDuelcP: "Send it to a friend; they play the same blocks and try to beat your score.", youVs: "You {a} · {name} {b}",
+  cCoins: "+{n} 🪙", cXp: "+{n} XP", cLines: "{n} lines", cCombo: "Best combo ×{n}", cLevel: "⭐ Level {l}! +{n} 🪙", cDuelBonus: "+{n} 🪙 win",
+  again: "🔄 Play again", sendDuel: "📤 Send to a friend", rematch: "⚔️ Send a rematch", home: "Home", shareScore: "📤 Share your score",
+  duelTitle: "Duel", duelHow: "Play a game and send your score to a friend. They play the very same blocks — can they beat you?",
+  duelNew: "⚔️ SET UP A NEW DUEL", duelResume: "▶ CONTINUE DUEL GAME", duelMine: "📤 SENT BY YOU", duelPlayed: "🎯 PLAYED BY YOU",
+  duelEmpty: "No duels yet.", duelN: "{n} played · {b} beat you", duelSend: "Send", duelWinsLbl: "WINS", duelLossLbl: "LOSSES", duelPerWin: "🪙 / WIN",
+  duelInvite: "{name} challenged you!", duelInviteP: "Their score: {n}\nYou start with the same blocks. Can you beat it?", accept: "⚔️ Accept", later: "Later",
+  duelOwnT: "This is your duel", duelOwnP: "Send it to friends; who played shows up here.", duelResults: "Results", duelGone: "This duel has expired.",
+  duelPlayedT: "You played this duel", noDuel: "Duel not found.", win: "Won", lose: "Lost", tie: "Tie", resumeDuel: "▶ Continue",
+  shareDailyText: "I finished Today's Puzzle in Block Master with {n} points! 🧩 Can you beat it?",
+  rankTitle: "Ranking", tabToday: "TODAY", tabWeek: "WEEK", tabAll: "RECORDS", tabTeams: "TEAMS",
+  rankNote_daily: "Today's Puzzle scores", rankNote_week: "Sum of this week's puzzle scores · Monday prizes for the top 3: 3,000 / 2,000 / 1,000 🪙",
+  rankNote_all: "Highest scores in Classic mode", rankNote_teams: "Members' puzzle points this week · prizes for the top 3 teams' members",
+  you: "You", rankEmpty: "Nobody yet. Be the first!", rankOffline: "Ranking appears when the game is opened in Telegram.", members: "{n} members",
+  shopTitle: "Shop", passT: "💎 Master Pass", passL1: "🌌 Galaxy theme", passL2: "🪙 50% more gold from games", passL3: "🎁 Daily reward ×2",
+  passL4: "🔨 2 free power-ups of each type daily", passL5: "💎 Badge in rankings", passBuy: "⭐ 199 · 30 days", passActive: "✓ Active · {d} days left", passExtend: "⭐ 199 · extend +30 days",
+  starterT: "🎁 Starter Pack", starterD: "🍬 Candy theme + 5 of each power-up + 1,000 🪙", starterOnce: "One time only",
+  themesT: "🎨 THEMES", th_classic: "Classic", th_wood: "Wood", th_candy: "Candy", th_neon: "Neon", th_gold: "Gold", th_galaxy: "Galaxy",
+  owned: "✓ Owned", using: "✓ In use", passOnly: "💎 Pass", free: "Free",
+  powersT: "🧰 POWER-UPS", pwName_h: "🔨 Hammer", pwName_r: "🔄 Rotate", pwName_n: "🎲 Refresh",
+  pwDesc_h: "Smashes blocks in a 3×3 area", pwDesc_r: "Turns a piece 90°", pwDesc_n: "Swaps the pieces in your hand",
+  have: "You have {n}", freeToday: "+{n} free today", pwAllT: "🧰 Power Chest", pwAllD: "10 of each power-up", x5: "×5",
+  coinsT: "🪙 GOLD", c_s: "Gold Pouch", c_m: "Gold Chest", c_l: "Gold Vault",
+  shopNote: "Purchases are made with Telegram Stars (⭐). In-game gold can only be used in the game and cannot be exchanged for money.",
+  buyQT: "Buy", buyQ: "Buy {name} for {p} 🪙?", buy: "Buy",
+  frTitle: "Friends", inviteT: "👥 INVITE FRIENDS",
+  inviteD: "A friend who joins with your invite starts with +300 🪙. When they've played on 3 different days you get +500 🪙 and 1 of each power-up.",
+  copy: "Copy", copied: "Copied ✓", inviteBtn: "📤 Send invite", inviteText: "Race me in Block Master! 🧩 Join with my invite and start with 300 gold:",
+  frListT: "👥 YOUR INVITES · {n}", frDays: "{d}/{n} days", frPaid: "✓ Reward received", frEmpty: "You haven't invited anyone yet.",
+  teamT: "🛡 TEAM", teamD: "Create or join a team. Members' Today's Puzzle points add up; everyone in the week's top 3 teams gets a prize.",
+  teamName: "Team name", teamCreate: "Create · {n} 🪙", teamCode: "Team code", teamJoin: "Join", teamLeave: "Leave team",
+  teamLeaveQ: "Leave the team? You can't join another team for 12 hours.", teamInvite: "📤 Invite to team",
+  teamInviteText: "Join my team in Block Master! 🛡 Team: {name} · Code: {code}", teamWeek: "{s} points this week", teamMembers: "MEMBERS · {n}/{m}",
+  joinTeamQ: "Join the team with code {code}?",
+  setTitle: "Settings", sound: "🔊 Sound effects", haptic: "📳 Vibration", lang: "🌐 Language", howTo: "❓ How to play", channel: "📢 News channel",
+  version: "Version {v}", offlineNote: "⚠️ Can't reach the server, check your connection.",
+  howT: "How to play", howP: "• Drag pieces onto the 8×8 board.\n• Fill a whole row or column → it blasts.\n• Several lines at once = many more points.\n• Blast in a row to grow your combo 🔥 (it resets after 3 moves without a blast).\n• Clear the whole board for a big bonus!\n• The game ends when none of your pieces fit.", ok: "OK",
+  tDaily: "Day {d} reward: +{n} 🪙", tDq: "Quest done: +{n} 🪙", tChannel: "Thanks! +200 🪙",
+  gr_item: "🎁 {name} added to your account!", gr_coins: "+{n} 🪙 added", gr_prize: "🏆 You're master #{r} of the week! +{n} 🪙", gr_tprize: "🛡 Your team is #{r} this week! +{n} 🪙",
+  gr_gift: "🎁 Gift: +{n} 🪙", gr_welcome: "🎉 Invite bonus: +{n} 🪙", gr_refpay: "👥 Invite reward: +{n} 🪙 and power-ups!", gr_revoke: "A purchase was refunded",
+  payOk: "Payment received, thank you! 🎉", payFail: "Payment not completed", payErr: "Couldn't open payment, try again", starsNeedServer: "Open the game in Telegram to buy",
+  resumed: "Continuing where you left off 👍", sessionExpired: "Session expired: close and reopen the game", needTg: "Open the game in Telegram for this",
+  item_starter: "Starter Pack", item_pass30: "Master Pass", item_th_wood: "Wood Theme", item_th_candy: "Candy Theme", item_th_neon: "Neon Theme", item_th_gold: "Gold Theme",
+  item_pw_h: "5 Hammers", item_pw_r: "5 Rotates", item_pw_n: "5 Refreshes", item_pw_all: "Power Chest", item_c_s: "Gold Pouch", item_c_m: "Gold Chest", item_c_l: "Gold Vault",
+  err_noCoins: "Not enough gold 🪙", err_claimed: "Already claimed", err_notDone: "Quest not finished yet", err_locked: "This theme is locked", err_owned: "You already own this",
+  err_notMember: "You're not in the channel yet. Join, then try again.", err_inTeam: "You're already in a team", err_cooldown: "Wait 12 hours after leaving a team",
+  err_noTeam: "No team with this code", err_teamFull: "The team is full", err_badName: "Team name needs at least 3 letters", err_dailyDone: "You played today's puzzle. A new one comes tomorrow!",
+  err_busy: "One moment, try again", err_noPower: "No power-ups left", err_net: "Connection problem, try again", err_sync: "Game synced with the server",
+  err_ownDuel: "This is your own duel 🙂", err_duelOld: "This duel has expired", err_duelPlayed: "You already played this duel", err_noDuel: "Duel not found",
+  err_noRevive: "No continue available", err_server: "Server error, try again", err_empty: "Nothing to smash there", err_noRotate: "This piece looks the same rotated",
+},
+};
+
+/* ---------------- Telegram ---------------- */
+const tg = (window.Telegram && window.Telegram.WebApp) || null;
+const inTelegram = !!(tg && tg.initData);
+const SERVER = !!(CONFIG.API_URL && inTelegram);
+const tgVer = v => !!(tg && tg.isVersionAtLeast && tg.isVersionAtLeast(v));
+function goFullscreen() {
+  try {
+    if (!tg || !["android", "ios"].includes(tg.platform) || !tgVer("8.0")) return;
+    if (!tg.isFullscreen && tg.requestFullscreen) tg.requestFullscreen();
+    if (window.innerHeight > window.innerWidth && tg.lockOrientation && !tg.isOrientationLocked) tg.lockOrientation();
+  } catch (e) {}
+}
+if (tg) {
+  try { tg.ready(); tg.expand(); } catch (e) {}
+  try { tg.setHeaderColor && tg.setHeaderColor("#1d1450"); tg.setBackgroundColor && tg.setBackgroundColor("#100a2c"); tg.setBottomBarColor && tg.setBottomBarColor("#06031a"); } catch (e) {}
+  try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) {}
+  goFullscreen();
+  document.addEventListener("pointerdown", function once() { goFullscreen(); document.removeEventListener("pointerdown", once, true); }, true);
+}
+const tgUser = inTelegram && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+const userId = tgUser ? tgUser.id : "demo";
+const startParam = (inTelegram && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get("tgWebAppStartParam") || "";
+
+/* ---------------- yerel ayarlar ---------------- */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const PREFS = Object.assign({ sound: true, haptic: true, lang: null, rankTab: "daily" }, LS.get("blok_prefs_" + userId, {}));
+const savePrefs = () => LS.set("blok_prefs_" + userId, PREFS);
+let LANG = PREFS.lang || (String((tgUser && tgUser.language_code) || navigator.language || "tr").toLowerCase().startsWith("tr") ? "tr" : "en");
+function t(k, vars) {
+  let s = I18N[LANG][k]; if (s === undefined) s = I18N.tr[k]; if (s === undefined) return k;
+  if (vars) for (const v in vars) s = s.split("{" + v + "}").join(vars[v]);
+  return s;
+}
+function applyI18n() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.title = LANG === "tr" ? "Blok Ustası" : "Block Master";
+}
+
+/* ---------------- yardımcılar ---------------- */
+const $ = id => document.getElementById(id);
+const NF = () => (LANG === "tr" ? "tr-TR" : "en-US");
+const fmt = n => Math.floor(n || 0).toLocaleString(NF());
+const pad = n => String(n).padStart(2, "0");
+const hms = s => { s = Math.max(0, Math.ceil(s)); return pad(Math.floor(s / 3600)) + ":" + pad(Math.floor(s % 3600 / 60)) + ":" + pad(s % 60); };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let toastT;
+function toast(msg) { if (!msg) return; const el = $("toast"); el.textContent = msg; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2600); }
+function errToast(e) { const k = "err_" + e; toast(I18N.tr[k] ? t(k) : t("err_server")); haptic("error"); sfx("error"); }
+function haptic(type) {
+  if (!PREFS.haptic) return;
+  try {
+    if (tg && tg.HapticFeedback && inTelegram) {
+      if (type === "success" || type === "error" || type === "warning") tg.HapticFeedback.notificationOccurred(type);
+      else if (type === "select") tg.HapticFeedback.selectionChanged();
+      else tg.HapticFeedback.impactOccurred(type || "light");
+    } else if (navigator.vibrate) navigator.vibrate(type === "success" ? [15, 40, 15] : type === "heavy" ? 25 : 8);
+  } catch (e) {}
+}
+const COIN_SVG = '<svg class="ico" viewBox="0 0 24 24"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#f0a92a"/></linearGradient></defs><circle cx="12" cy="12" r="10" fill="url(#cg)" stroke="#b9770e" stroke-width="1.6"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#c9861a" stroke-width="1.4" opacity=".8"/><path d="M9.5 8.5l2.5-1.5 2.5 1.5v7l-2.5 1.5-2.5-1.5z" fill="#fff6c8" opacity=".75"/></svg>';
+document.querySelectorAll(".coin-ico").forEach(el => (el.outerHTML = COIN_SVG));
+
+/* ---------------- temalar (blok renkleri) ---------------- */
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, k) => { const A = hex2rgb(a), B = hex2rgb(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, "0")).join(""); };
+const L = (c, k) => mix(c, "#ffffff", k), D = (c, k) => mix(c, "#000000", k);
+const PAL = {
+  classic: { cols: ["#ff4f6d", "#ff9b2f", "#ffd33d", "#36d67e", "#29c4f0", "#4f7dff", "#b15cff"], board: "rgba(8,4,30,.65)", line: "rgba(160,130,255,.35)", cell: "rgba(255,255,255,.05)",
+    blk: c => `linear-gradient(180deg,${L(c, .3)} 0%,${c} 55%,${D(c, .12)} 100%)` },
+  wood: { cols: ["#c98a4b", "#a86a3d", "#e0b46c", "#8c5a35", "#b87c4c", "#d49a5e", "#9b6b45"], board: "#2b1a10", line: "#7a4e2c", cell: "rgba(255,220,170,.06)",
+    blk: c => `repeating-linear-gradient(96deg,rgba(60,30,10,.13) 0 2px,transparent 2px 7px),linear-gradient(180deg,${L(c, .22)},${c} 60%,${D(c, .15)})` },
+  candy: { cols: ["#ff6fae", "#ff9ccc", "#ffcf5c", "#7fe0c4", "#8cc8ff", "#b99cff", "#ff9a76"], board: "#3a1238", line: "#ff8fc8", cell: "rgba(255,200,230,.07)",
+    blk: c => `repeating-linear-gradient(135deg,rgba(255,255,255,.25) 0 5px,transparent 5px 10px),linear-gradient(180deg,${L(c, .25)},${c})` },
+  neon: { cols: ["#ff2bd6", "#00f0ff", "#39ff14", "#fff01f", "#ff3b3b", "#b026ff", "#2d8cff"], board: "#05040f", line: "#2a1f66", cell: "rgba(120,100,255,.07)",
+    blk: c => `linear-gradient(180deg,${c}55,${c}22)`, extra: c => `box-shadow:0 0 0 2px ${c} inset,0 0 10px ${c}aa,inset 0 0 10px ${c}88;`, noShine: true },
+  gold: { cols: ["#ffd76a", "#f2b33d", "#e39b2d", "#ffe7a3", "#d4a017", "#f6c56b", "#c48a26"], board: "#14100a", line: "#8a6a2a", cell: "rgba(255,215,106,.06)",
+    blk: c => `linear-gradient(135deg,${L(c, .5)} 0%,${c} 42%,${D(c, .28)} 58%,${L(c, .2)} 100%)` },
+  galaxy: { cols: ["#7b5cff", "#4f8bff", "#22d3ee", "#a855f7", "#ec4899", "#6366f1", "#14b8a6"], board: "radial-gradient(circle at 20% 15%,rgba(255,255,255,.5) 0 1px,transparent 2px),radial-gradient(circle at 70% 60%,rgba(255,255,255,.45) 0 1px,transparent 2px),radial-gradient(circle at 40% 85%,rgba(255,255,255,.35) 0 1px,transparent 2px),linear-gradient(160deg,#120a36,#050314)", line: "#5b45d6", cell: "rgba(160,140,255,.07)",
+    blk: c => `radial-gradient(circle at 28% 24%,rgba(255,255,255,.7) 0 1.5px,transparent 2.5px),radial-gradient(circle at 70% 70%,rgba(255,255,255,.45) 0 1px,transparent 2px),linear-gradient(160deg,${L(c, .25)},${D(c, .3)})` },
+};
+const THEME_IDS = ["classic", "wood", "candy", "neon", "gold", "galaxy"];
+function themeRules(id, scope) {
+  const P = PAL[id]; let css = "";
+  P.cols.forEach((c, i) => {
+    css += `${scope}.c${i + 1}{background:${P.blk(c)};${P.extra ? P.extra(c) : ""}}`;
+    if (P.noShine) css += `${scope}.c${i + 1}::after{display:none}`;
+  });
+  return css;
+}
+function applyTheme(id) {
+  if (!PAL[id]) id = "classic";
+  const P = PAL[id];
+  let css = `:root{--board-bg:${P.board};--board-line:${P.line};--cell-bg:${P.cell}}` + themeRules(id, "");
+  for (const k of THEME_IDS) css += themeRules(k, `.th-${k} `);
+  $("themeCss").textContent = css;
+}
+
+/* ---------------- ses (dosya yok, tarayıcıda üretilir) ---------------- */
+const AU = { ctx: null, out: null, noise: null };
+function audioInit() {
+  try {
+    if (AU.ctx) { if (AU.ctx.state === "suspended" && !document.hidden) AU.ctx.resume(); return AU.ctx; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    const ctx = AU.ctx = new C();
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4; comp.connect(ctx.destination);
+    AU.out = ctx.createGain(); AU.out.gain.value = 0.6; AU.out.connect(comp);
+    const len = ctx.sampleRate, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    AU.noise = buf;
+    return ctx;
+  } catch (e) { return null; }
+}
+function tone(f, t0, dur, type, vol, f2) {
+  const c = AU.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(AU.out); o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function hiss(t0, dur, ftype, f, vol, f2, q) {
+  const c = AU.ctx, src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = AU.noise; fl.type = ftype; fl.frequency.setValueAtTime(f, t0); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t0 + dur); fl.Q.value = q || 1;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(fl).connect(g).connect(AU.out); src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.02);
+}
+const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1568, 1760, 2093, 2349, 2637];
+function sfx(kind, n) {
+  if (!PREFS.sound || !audioInit()) return;
+  try {
+    const t = AU.ctx.currentTime + 0.01;
+    switch (kind) {
+      case "pick": tone(880, t, 0.05, "sine", 0.06, 1200); break;
+      case "place": tone(210, t, 0.1, "sine", 0.28, 95); hiss(t, 0.05, "lowpass", 1800, 0.07); tone(1400, t, 0.03, "triangle", 0.025); break;
+      case "bad": tone(160, t, 0.12, "square", 0.04, 120); break;
+      case "clear": {                                  // satır patlaması: kombo yükseldikçe ses de yükselir
+        const base = Math.min(SCALE.length - 4, Math.max(0, (n || 1) - 1));
+        [0, 2, 4].forEach((k, i) => tone(SCALE[base + k], t + i * 0.055, 0.28, "triangle", 0.09));
+        hiss(t, 0.35, "highpass", 3500, 0.05, 9000); tone(90, t, 0.25, "sine", 0.25, 45); break;
+      }
+      case "big": [523, 659, 784, 1046, 1318].forEach((f, i) => { tone(f, t + i * 0.06, 0.4, "triangle", 0.08); tone(f * 2, t + i * 0.06, 0.18, "sine", 0.02); }); hiss(t, 0.7, "highpass", 5000, 0.06, 12000); break;
+      case "deal": [0, 1, 2].forEach(i => { tone(500 + i * 120, t + i * 0.06, 0.07, "sine", 0.05, 800 + i * 140); }); break;
+      case "over": [392, 330, 262, 196].forEach((f, i) => tone(f, t + i * 0.16, 0.35, "triangle", 0.08)); break;
+      case "hammer": tone(120, t, 0.2, "sine", 0.35, 50); hiss(t, 0.3, "lowpass", 2500, 0.3, 300, 0.7); break;
+      case "rotate": tone(600, t, 0.08, "sine", 0.07, 900); tone(900, t + 0.06, 0.08, "sine", 0.05, 1300); break;
+      case "coin": tone(1318, t, 0.12, "sine", 0.1); tone(1760, t + 0.07, 0.35, "sine", 0.1); break;
+      case "level": [523, 659, 784, 1046].forEach((f, i) => tone(f, t + i * 0.09, 0.4, "sine", 0.09)); hiss(t + 0.3, 0.6, "highpass", 6000, 0.03); break;
+      case "click": tone(1000, t, 0.035, "sine", 0.04); break;
+      case "error": tone(240, t, 0.14, "triangle", 0.06, 180); break;
+      default: tone(660, t, 0.15, "sine", 0.06);
+    }
+  } catch (e) {}
+}
+["pointerdown", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, () => audioInit(), { passive: true }));
+document.addEventListener("visibilitychange", () => { if (AU.ctx) { if (document.hidden) AU.ctx.suspend(); else AU.ctx.resume(); } if (document.hidden) flush(); });
+
+/* ---------------- kayıt ve sunucu ---------------- */
+let S = null, serverOffset = 0, serverStatus = SERVER ? "offline" : "local", ACTIVE = {};
+const now = () => Date.now() + serverOffset;
+const KEY = CONFIG.STORAGE_KEY + "_" + userId;
+function saveLocal() { if (S) LS.set(KEY, S); }
+async function api(path, body) {
+  const r = await fetch(CONFIG.API_URL.replace(/\/$/, "") + path, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify(Object.assign({ initData: tg.initData }, body || {})),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || "HTTP " + r.status); e.status = r.status; throw e; }
+  return j;
+}
+function setStatus(s) { serverStatus = s; $("offDot").classList.toggle("on", s === "offline" || s === "auth"); }
+function netErr(e) { if (e && e.status === 401) { setStatus("auth"); toast(t("sessionExpired")); } else { setStatus("offline"); toast(t("err_net")); } }
+let queue = [], inflight = false, syncTimer = null;
+function adoptState(state, srvNow, t0) {
+  if (srvNow) serverOffset = srvNow + (Date.now() - t0) / 2 - Date.now();
+  S = normalize(state, now());
+  for (const a of queue) if (a.type !== "channel") apply(S, a, now());   // gönderilmemiş eylemleri yeniden uygula
+  saveLocal();
+}
+function itemName(id) { return t("item_" + id); }
+function handleGranted(list) {
+  for (const g of list || []) {
+    const [k, a, b] = g.split(":");
+    if (k === "coins") toast(t("gr_coins", { n: fmt(+a) }));
+    else if (k === "welcome") toast(t("gr_welcome", { n: fmt(+a) }));
+    else if (k === "gift") toast(t("gr_gift", { n: fmt(+a) }));
+    else if (k === "refpay") toast(t("gr_refpay", { n: fmt(+a) }));
+    else if (k === "prize") toast(t("gr_prize", { r: a, n: fmt(+b) }));
+    else if (k === "tprize") toast(t("gr_tprize", { r: a, n: fmt(+b) }));
+    else if (k === "revoke") { toast(t("gr_revoke")); continue; }
+    else if (STARS_ITEMS[k]) toast(t("gr_item", { name: itemName(k) }));
+    else continue;
+    sfx("coin"); haptic("success");
+  }
+  if ((list || []).length) { applyTheme(S.theme); render(); }
+}
+async function fetchState() {
+  if (!SERVER) return false;
+  const t0 = Date.now();
+  try {
+    const j = await api("/api/state");
+    adoptState(j.state, j.now, t0); setStatus("online"); handleGranted(j.granted);
+    ACTIVE = j.active || {};
+    if (j.bot) CONFIG.BOT_USERNAME = j.bot;
+    if (j.channel) CONFIG.CHANNEL_URL = "https://t.me/" + j.channel.replace(/^@/, "").replace(/^https?:\/\/t\.me\//, "");
+    return true;
+  } catch (e) { setStatus(e.status === 401 ? "auth" : "offline"); return false; }
+}
+function enqueue(a) { if (!SERVER) return; queue.push(Object.assign({}, a)); scheduleSync(400); }
+function scheduleSync(ms) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, ms); }
+async function sync(force) {
+  if (!SERVER || inflight || (!queue.length && !force)) return;
+  inflight = true;
+  const batch = queue.splice(0), t0 = Date.now();
+  try {
+    const j = await api("/api/sync", { actions: batch });
+    inflight = false; setStatus("online");
+    (j.results || []).forEach((r, i) => {
+      const a = batch[i];
+      if (a && a.type === "channel") { if (r.ok) { toast(t("tChannel")); sfx("coin"); haptic("success"); } else if (r.err) errToast(r.err); }
+    });
+    adoptState(j.state, j.now, t0); handleGranted(j.granted); render();
+  } catch (e) {
+    inflight = false;
+    if (e.status === 401) { setStatus("auth"); toast(t("sessionExpired")); }
+    else { setStatus("offline"); queue = batch.concat(queue); scheduleSync(6000); }
+  }
+  if (queue.length) scheduleSync(600);
+}
+/* oyun dışı eylem: önce burada uygulanır, sonra sunucu doğrular */
+function act(a, quiet) {
+  const res = apply(S, a, now());
+  if (!res.ok) { if (!quiet) errToast(res.err); return res; }
+  enqueue(a); saveLocal(); render();
+  return res;
+}
+
+/* ---------------- Stars ---------------- */
+async function buyStars(item) {
+  if (!SERVER) { toast(t("starsNeedServer")); return; }
+  try {
+    const j = await api("/api/invoice", { item });
+    if (!j.link) { errToast(j.err || "server"); return; }
+    tg.openInvoice(j.link, status => {
+      if (status === "paid") { toast(t("payOk")); haptic("success"); sfx("coin"); setTimeout(() => sync(true), 1500); setTimeout(() => sync(true), 5000); }
+      else if (status === "failed") toast(t("payFail"));
+    });
+  } catch (e) { if (e.status === 409) toast(t("err_owned")); else toast(t("payErr")); }
+}
+
+/* ---------------- paylaşım ---------------- */
+const botName = () => CONFIG.BOT_USERNAME || "BlokUstasi_bot";
+const refLink = () => `https://t.me/${botName()}?startapp=ref_${userId}`;
+function openLink(url) { try { if (inTelegram && /^https:\/\/t\.me\//.test(url)) tg.openTelegramLink(url); else if (inTelegram) tg.openLink(url); else window.open(url, "_blank"); } catch (e) { window.open(url, "_blank"); } }
+function shareUrl(url, text) { openLink("https://t.me/share/url?url=" + encodeURIComponent(url) + "&text=" + encodeURIComponent(text)); }
+function copyText(s) {
+  try { navigator.clipboard.writeText(s).then(() => toast(t("copied")), () => fallbackCopy(s)); } catch (e) { fallbackCopy(s); }
+}
+function fallbackCopy(s) { const ta = document.createElement("textarea"); ta.value = s; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast(t("copied")); } catch (e) {} ta.remove(); }
+function shareStory(text) {
+  if (!inTelegram || !tg.shareToStory || !tgVer("7.8")) return false;
+  const opt = { text: text.slice(0, 200) };
+  if (tgUser && tgUser.is_premium) opt.widget_link = { url: refLink(), name: t("logo") };   // bağlantı sadece Premium'da
+  try { tg.shareToStory(CONFIG.WEBAPP_URL + "story.jpg", opt); return true; } catch (e) { return false; }
+}
+function shareDaily(score, back) {
+  const text = t("shareDailyText", { n: fmt(score) });
+  const canStory = inTelegram && tg.shareToStory && tgVer("7.8");
+  modal(`<h2>${t("share")}</h2><p>${esc(text)}</p>
+    <button class="btn btn-purple" id="mShareChat">💬 ${LANG === "tr" ? "Sohbete gönder" : "Send to a chat"}</button>
+    ${canStory ? `<button class="btn btn-pink" id="mShareStory">📸 ${LANG === "tr" ? "Hikâyede paylaş" : "Share to story"}</button>` : ""}
+    <button class="link-btn" data-close>${t("cancel")}</button>`, back);
+  $("mShareChat").onclick = () => { closeModal(); shareUrl(refLink(), text); };
+  if (canStory) $("mShareStory").onclick = () => { closeModal(); shareStory(text); };
+}
+async function shareDuel(id) {
+  if (!SERVER) { toast(t("needTg")); return; }
+  try {
+    const j = await api("/api/duel", { op: "share", id });
+    if (!j.ok) { errToast(j.err); return; }
+    if (j.prepared && tg.shareMessage && tgVer("8.0")) {
+      try { tg.shareMessage(j.prepared, ok => { if (ok) { haptic("success"); } }); return; } catch (e) {}
+    }
+    shareUrl(j.link, j.text);
+  } catch (e) { netErr(e); }
+}
+
+/* ---------------- modal ---------------- */
+let modalOnClose = null;
+function modal(html, onClose) {
+  $("mbox").innerHTML = html; $("modal").classList.add("on"); modalOnClose = onClose || null;
+  $("mbox").querySelectorAll("[data-close]").forEach(b => (b.onclick = () => closeModal()));
+  updateBackButton();
+}
+function closeModal() { $("modal").classList.remove("on"); const f = modalOnClose; modalOnClose = null; updateBackButton(); if (f) f(); }
+const modalOpen = () => $("modal").classList.contains("on");
+function confirmBox(text, onYes, yesText) {
+  modal(`<p style="margin-top:6px">${esc(text)}</p><div class="row"><button class="btn btn-dark" data-close>${t("no")}</button><button class="btn btn-green" id="mYes">${yesText || t("yes")}</button></div>`);
+  $("mYes").onclick = () => { closeModal(); onYes(); };
+}
+
+/* =====================================================================
+   OYUN EKRANI
+   ===================================================================== */
+const GM = { on: false, gid: null, mode: "classic", G: null, turn: 0, status: "play", pending: [], busy: false, opp: null, duel: null, local: false, startBest: 0, passed: false, recordShown: false, tool: null, retry: 0 };
+const boardEl = $("board"), trayEl = $("tray"), dragEl = $("drag");
+let CELL = 40; const GAP = 3;
+function layout() {
+  const vw = Math.min(window.innerWidth, 480), vh = window.innerHeight;
+  const cs = getComputedStyle(document.documentElement), v = k => parseFloat(cs.getPropertyValue(k)) || 0;
+  const safe = v("--tg-safe-area-inset-top") + v("--tg-content-safe-area-inset-top") + v("--tg-safe-area-inset-bottom");
+  const byW = Math.floor((vw - 28 - 18 - 7 * GAP) / 8);
+  const byH = Math.floor((vh - safe - 250) / 10.9);
+  CELL = Math.max(26, Math.min(46, byW, byH));
+  document.documentElement.style.setProperty("--cell", CELL + "px");
+  document.documentElement.style.setProperty("--gap", GAP + "px");
+}
+window.addEventListener("resize", () => { layout(); });
+for (let i = 0; i < N * N; i++) { const c = document.createElement("div"); c.className = "cell"; boardEl.appendChild(c); }
+const cellEls = [...boardEl.children];
+
+function renderBoard(popSet) {
+  const b = GM.G.b;
+  for (let i = 0; i < N * N; i++) {
+    const el = cellEls[i], v = b[i];
+    el.className = v ? "cell blk c" + v + (popSet && popSet.has(i) ? " pop" : "") : "cell";
+  }
+}
+function pieceHTML(p, cls) {
+  const S2 = SHAPES[p.s], set = new Set(S2.cells.map(([x, y]) => y * 5 + x)); let h = "";
+  for (let y = 0; y < S2.ht; y++) for (let x = 0; x < S2.wd; x++) h += set.has(y * 5 + x) ? `<i class="blk c${p.c}"></i>` : `<i class="e"></i>`;
+  return `<div class="piece ${cls || ""}" style="grid-template-columns:repeat(${S2.wd},auto)">${h}</div>`;
+}
+function renderTray(dealAnim) {
+  const h = GM.G.h;
+  trayEl.querySelectorAll(".slot").forEach((sl, i) => {
+    const p = h[i];
+    sl.classList.remove("sel", "dragging");
+    if (!p) { sl.innerHTML = ""; sl.classList.remove("disabled"); return; }
+    sl.innerHTML = pieceHTML(p, dealAnim ? "deal" : "");
+    if (dealAnim) sl.firstChild.style.animationDelay = (i * 0.07) + "s";
+    sl.classList.toggle("disabled", !fitsAnywhere(GM.G.b, p.s));
+  });
+  $("waiting").classList.toggle("on", GM.busy && !h.some(Boolean));
+}
+let shownScore = 0, scoreRaf = 0;
+function renderScore(animate) {
+  const target = GM.G.sc;
+  cancelAnimationFrame(scoreRaf);
+  if (!animate) { shownScore = target; $("gScore").textContent = fmt(target); }
+  else {
+    const from = shownScore, t0 = performance.now(), dur = 450;
+    const step = tt => { const k = Math.min(1, (tt - t0) / dur), v = from + (target - from) * (1 - Math.pow(1 - k, 3)); shownScore = v; $("gScore").textContent = fmt(v); if (k < 1) scoreRaf = requestAnimationFrame(step); };
+    scoreRaf = requestAnimationFrame(step);
+  }
+  const cb = GM.G.cb, chip = $("gCombo");
+  chip.textContent = cb >= 2 ? "🔥 ×" + cb : ""; chip.classList.toggle("on", cb >= 2);
+  let sub = "";
+  if (GM.mode === "classic") sub = GM.startBest <= 0 ? "" : GM.G.sc > GM.startBest ? t("newBestLive") : t("bestL", { n: fmt(GM.startBest) });
+  else if (GM.mode === "daily") sub = t("dailyOne");
+  else if (GM.mode === "duelc") sub = t("duelcInfo");
+  else if (GM.mode === "duel" && GM.opp) sub = GM.G.sc > GM.opp.score ? t("targetPassed", { name: esc(GM.opp.name) }) : t("target", { name: esc(GM.opp.name), n: fmt(GM.opp.score) });
+  $("gSub").innerHTML = sub;
+  $("gSub").className = GM.mode === "duel" ? "opp" : "best";
+}
+function renderPowers() {
+  const show = MODES[GM.mode] && MODES[GM.mode].power;
+  $("powers").classList.toggle("hidden", !show);
+  if (!show || !S) return;
+  const f = freeOf(S, now());
+  $("powers").querySelectorAll(".pw").forEach(b => {
+    const p = b.dataset.p, n = powerCount(S, now(), p), badge = b.querySelector(".n");
+    badge.textContent = n > 0 ? n : "+"; badge.className = "n" + (n <= 0 ? " buy" : f[p] > 0 ? " free" : "");
+    b.classList.toggle("active", GM.tool === p);
+  });
+}
+function renderGame() { renderBoard(); renderTray(); renderScore(); renderPowers(); }
+function setHint(s) { $("gHint").textContent = s || ""; }
+
+/* ---------- efektler ---------- */
+function cellRect(i) { const r = cellEls[i].getBoundingClientRect(); return r; }
+function fxLayerRect() { return $("boardWrap").getBoundingClientRect(); }
+function burst(cells, color, origin) {
+  const wr = fxLayerRect(), wrap = $("boardWrap");
+  const ox = origin ? origin.x : 3.5, oy = origin ? origin.y : 3.5;
+  let sparks = 0;
+  for (const k of cells) {
+    const r = cellRect(k), x = k % N, y = Math.floor(k / N), d = Math.hypot(x - ox, y - oy);
+    const col = color[k] || 1;
+    const f = document.createElement("div");
+    f.className = "fx fx-cell blk c" + col;
+    f.style.cssText = `left:${r.left - wr.left}px;top:${r.top - wr.top}px;width:${r.width}px;height:${r.height}px;animation-delay:${d * 22}ms`;
+    wrap.appendChild(f); setTimeout(() => f.remove(), 520 + d * 22);
+    if (sparks < 26 && Math.random() < 0.55) {
+      sparks++;
+      const s = document.createElement("div"); s.className = "fx spark blk c" + col;
+      const sx = r.left - wr.left + r.width / 2, sy = r.top - wr.top + r.height / 2;
+      s.style.cssText = `left:${sx}px;top:${sy}px`;
+      wrap.appendChild(s);
+      const a = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 60;
+      setTimeout(() => { s.style.transform = `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist - 20}px) rotate(${Math.random() * 360}deg)`; s.style.opacity = "0"; }, 20 + d * 22);
+      setTimeout(() => s.remove(), 760 + d * 22);
+    }
+  }
+}
+function floatAt(text, cells, cls) {
+  const wr = fxLayerRect(); let x = 0, y = 0;
+  for (const k of cells) { const r = cellRect(k); x += r.left + r.width / 2; y += r.top + r.height / 2; }
+  x = x / cells.length - wr.left; y = y / cells.length - wr.top;
+  const f = document.createElement("div"); f.className = "float" + (cls ? " " + cls : ""); f.textContent = text;
+  f.style.left = x + "px"; f.style.top = (y - 10) + "px";
+  $("boardWrap").appendChild(f); setTimeout(() => f.remove(), 950);
+}
+let bannerT = 0;
+function banner(main, sub) {
+  const old = document.querySelector("#boardWrap .banner"); if (old) old.remove();
+  const b = document.createElement("div"); b.className = "banner";
+  b.innerHTML = (main ? `<div class="b1">${esc(main)}</div>` : "") + (sub ? `<div class="b2">${esc(sub)}</div>` : "");
+  $("boardWrap").appendChild(b); clearTimeout(bannerT); bannerT = setTimeout(() => b.remove(), 1100);
+}
+function shake() { const w = $("boardWrap"); w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake"); }
+function placeEffects(ev, before) {
+  renderBoard(new Set(ev.placed.filter(k => !ev.cleared.includes(k))));
+  if (ev.lines > 0) {
+    const colors = {}; ev.cleared.forEach(k => (colors[k] = before[k] || ev.color));
+    const px = ev.placed.map(k => k % N), py = ev.placed.map(k => Math.floor(k / N));
+    burst(ev.cleared, colors, { x: px.reduce((a, b) => a + b, 0) / px.length, y: py.reduce((a, b) => a + b, 0) / py.length });
+    floatAt("+" + fmt(ev.pts), ev.placed);
+    const big = ev.lines >= 3 || ev.clean;
+    if (ev.clean) banner(t("bnClean"), ev.combo >= 2 ? t("bnCombo", { n: ev.combo }) : "");
+    else if (ev.lines >= 2) banner(ev.lines >= 4 ? t("bn4") : ev.lines === 3 ? t("bn3") : t("bn2"), ev.combo >= 2 ? t("bnCombo", { n: ev.combo }) : "");
+    else if (ev.combo >= 2) banner("", t("bnCombo", { n: ev.combo }));
+    sfx(big ? "big" : "clear", ev.combo + ev.lines - 1); haptic(big ? "heavy" : "medium");
+    if (big) { shake(); setTimeout(() => haptic("success"), 120); }
+  } else { sfx("place"); haptic("light"); floatAt("+" + ev.pts, ev.placed, "small"); }
+  renderScore(true);
+  if (GM.mode === "duel" && GM.opp && !GM.passed && GM.G.sc > GM.opp.score) { GM.passed = true; setTimeout(() => { banner(t("bnPassed"), "🎯 " + GM.opp.name); sfx("big"); haptic("success"); }, 500); }
+  if (GM.mode === "classic" && !GM.recordShown && GM.startBest > 0 && GM.G.sc > GM.startBest) { GM.recordShown = true; setTimeout(() => { banner(t("bnRecord"), ""); sfx("level"); haptic("success"); }, 500); }
+}
+
+/* ---------- sürükle bırak ---------- */
+const DR = { on: false, i: -1, p: null, pid: null, w: 0, h: 0, lift: 0, gx: -99, gy: -99, ok: false, sx: 0, sy: 0, moved: false };
+function boardOrigin() { const r = boardEl.getBoundingClientRect(), st = getComputedStyle(boardEl); return { x: r.left + parseFloat(st.borderLeftWidth) + parseFloat(st.paddingLeft), y: r.top + parseFloat(st.borderTopWidth) + parseFloat(st.paddingTop) }; }
+function clearGhost() { cellEls.forEach(el => el.classList.remove("ghost", "will")); renderBoard(); }
+function showGhost(p, gx, gy) {
+  renderBoard();
+  const cells = SHAPES[p.s].cells.map(([dx, dy]) => (gy + dy) * N + gx + dx);
+  cells.forEach(k => { cellEls[k].className = "cell blk c" + p.c + " ghost"; });
+  const { rows, cols } = linesAfter(GM.G.b, p.s, gx, gy);
+  rows.forEach(r => { for (let j = 0; j < N; j++) cellEls[r * N + j].classList.add("will"); });
+  cols.forEach(c => { for (let j = 0; j < N; j++) cellEls[j * N + c].classList.add("will"); });
+}
+function canInteract() { return GM.on && !GM.busy && !modalOpen() && GM.status === "play" && !GM.G.over; }
+trayEl.addEventListener("pointerdown", e => {
+  const sl = e.target.closest(".slot"); if (!sl) return;
+  const i = +sl.dataset.i, p = GM.G && GM.G.h[i];
+  if (!p) return;
+  if (GM.on && GM.status === "over" && !GM.tool && !GM.busy && !modalOpen()) { showOver(); return; }
+  if (GM.tool === "r") { e.preventDefault(); if (!GM.busy) doRotate(i); return; }
+  if (!canInteract() || GM.tool) return;
+  e.preventDefault();
+  const S2 = SHAPES[p.s];
+  Object.assign(DR, { on: true, i, p, pid: e.pointerId, w: S2.wd * (CELL + GAP) - GAP, h: S2.ht * (CELL + GAP) - GAP, gx: -99, gy: -99, ok: false, sx: e.clientX, sy: e.clientY, moved: false });
+  DR.lift = e.pointerType === "mouse" ? -DR.h / 2 : Math.max(CELL * 1.3, 46);
+  let h = ""; const set = new Set(S2.cells.map(([x, y]) => y * 5 + x));
+  for (let y = 0; y < S2.ht; y++) for (let x = 0; x < S2.wd; x++) h += set.has(y * 5 + x) ? `<i class="blk c${p.c}"></i>` : `<i class="e"></i>`;
+  dragEl.innerHTML = h; dragEl.style.gridTemplateColumns = `repeat(${S2.wd},var(--cell))`;
+  dragEl.classList.add("on"); sl.classList.add("dragging");
+  moveDrag(e.clientX, e.clientY);
+  sfx("pick"); haptic("select");
+  try { sl.setPointerCapture(e.pointerId); } catch (er) {}
+});
+function moveDrag(fx, fy) {
+  const left = fx - DR.w / 2, top = fy - DR.h - DR.lift;
+  dragEl.style.transform = `translate3d(${left}px,${top}px,0)`;
+  const o = boardOrigin(), pitch = CELL + GAP;
+  const gx = Math.round((left - o.x) / pitch), gy = Math.round((top - o.y) / pitch);
+  if (gx === DR.gx && gy === DR.gy) return;
+  DR.gx = gx; DR.gy = gy; DR.ok = canPlace(GM.G.b, DR.p.s, gx, gy);
+  if (DR.ok) { showGhost(DR.p, gx, gy); haptic("select"); } else clearGhost();
+}
+window.addEventListener("pointermove", e => { if (!DR.on || e.pointerId !== DR.pid) return; if (Math.hypot(e.clientX - DR.sx, e.clientY - DR.sy) > 6) DR.moved = true; moveDrag(e.clientX, e.clientY); }, { passive: true });
+function endDrag(e, cancel) {
+  if (!DR.on || (e && e.pointerId !== DR.pid)) return;
+  DR.on = false; dragEl.classList.remove("on");
+  const sl = trayEl.querySelector(`.slot[data-i="${DR.i}"]`); if (sl) sl.classList.remove("dragging");
+  clearGhost();
+  if (!cancel && DR.ok) placeAt(DR.i, DR.gx, DR.gy);
+  else if (DR.moved) { sfx("bad"); haptic("light"); }
+}
+window.addEventListener("pointerup", e => endDrag(e, false));
+window.addEventListener("pointercancel", e => endDrag(e, true));
+
+/* ---------- hamleler ---------- */
+let tutStage = 0;
+function placeAt(i, x, y) {
+  const before = GM.G.b.slice(), had = GM.G.h.filter(Boolean).length;
+  const ev = placePiece(GM.G, i, x, y, !GM.local);
+  if (!ev.ok) { sfx("bad"); return false; }
+  if (!GM.local) GM.pending.push({ t: "p", i, x, y });
+  placeEffects(ev, before);
+  const dealt = GM.local && had === 1;
+  renderTray(dealt); if (dealt) sfx("deal");
+  if (tutStage) tutNext(ev);
+  if (GM.local) { if (GM.G.over) setTimeout(localOver, 650); return true; }
+  if (!GM.G.h.some(Boolean) || GM.G.over || GM.pending.length >= 10) flush();
+  return true;
+}
+/* hamleleri sunucuya gönder (el bitince, oyun bitince ya da Yenile'de) */
+async function flush() {
+  if (GM.local || !GM.on || GM.busy || !GM.pending.length) return;
+  GM.busy = true; renderTray();
+  const ops = GM.pending.slice(), gid = GM.gid;
+  let j = null;
+  try { j = await api("/api/game/turn", { gid: GM.gid, turn: GM.turn, ops }); setStatus("online"); GM.retry = 0; }
+  catch (e) {
+    GM.busy = false;
+    if (e.status === 401) { netErr(e); return; }
+    setStatus("offline"); setHint(t("waitNet")); GM.retry++;
+    setTimeout(flush, Math.min(8000, 800 * Math.pow(2, GM.retry - 1)));
+    return;
+  }
+  GM.busy = false;
+  if (GM.gid !== gid || !GM.on) {                         // oyundan çıkıldı ya da yeni oyun açıldı: sadece hesabı güncelle
+    if (GM.gid === gid) GM.pending.splice(0, ops.length);
+    if (j.state) adoptState(j.state); handleGranted(j.granted); render(); return;
+  }
+  GM.pending.splice(0, ops.length); if (GM.tool !== "h" && GM.tool !== "r") setHint("");
+  if (!j.ok) {
+    if (j.g) { GM.G = Object.assign({ pw: 0, clean: 0 }, j.g); GM.turn = j.turn; GM.status = j.status || GM.status; GM.pending = []; renderGame(); }
+    if (j.err === "turn" || j.err === "notPlaying") toast(t("err_sync")); else errToast(j.err);
+    if (j.status === "done") { await fetchState(); showResult({ score: GM.G.sc, coins: 0, xp: 0, mode: GM.mode, lines: GM.G.ln, combo: GM.G.mx, levelUps: [] }); }
+    else if (j.status === "over") showOver();
+    return;
+  }
+  const wasEmpty = !GM.G.h.some(Boolean);
+  GM.G = Object.assign({ pw: 0, clean: 0 }, j.g); GM.turn = j.turn; GM.status = j.status;
+  for (const o of GM.pending) { if (o.t === "p") placePiece(GM.G, o.i, o.x, o.y, true); else if (o.t === "h" || o.t === "r") usePower(GM.G, o); }   // bu arada yapılan hamleler
+  if (j.state) adoptState(j.state); handleGranted(j.granted);
+  renderBoard(); renderScore(); renderPowers(); renderTop();
+  const isEmpty = !GM.G.h.some(Boolean);
+  renderTray(wasEmpty && !isEmpty); if (wasEmpty && !isEmpty) sfx("deal");
+  if (j.status === "over") showOver();
+  else if (j.status === "done" && j.result) showResult(j.result);
+  else if (GM.pending.length && (isEmpty || GM.G.over)) flush();
+}
+
+/* ---------- güçlendirmeler ---------- */
+function setTool(p) {
+  GM.tool = p; renderPowers();
+  setHint(p === "h" ? t("hintHammer") : p === "r" ? t("hintRotate") : "");
+  trayEl.querySelectorAll(".slot").forEach(sl => sl.classList.toggle("sel", p === "r" && !!GM.G.h[+sl.dataset.i]));
+}
+$("powers").addEventListener("click", e => {
+  const b = e.target.closest(".pw"); if (!b || !GM.on || GM.busy) return;
+  if (!MODES[GM.mode].power) { toast(t("hintNoPw")); return; }
+  const p = b.dataset.p;
+  if (GM.tool === p) { setTool(null); return; }
+  if (powerCount(S, now(), p) <= 0) { offerPower(p); return; }
+  if (GM.status !== "play" && GM.status !== "over") return;
+  sfx("click"); haptic("light");
+  if (p === "n") { doRefresh(); return; }
+  setTool(p);
+});
+function spendLocal(p) { spendPower(S, now(), p); saveLocal(); renderPowers(); renderTop(); }
+boardEl.addEventListener("pointerdown", e => {
+  if (GM.tool !== "h" || GM.busy) return;
+  const k = cellEls.indexOf(e.target.closest(".cell")); if (k < 0) return;
+  const x = k % N, y = Math.floor(k / N), before = GM.G.b.slice();
+  const res = usePower(GM.G, { t: "h", x, y });
+  if (!res.ok) { errToast(res.err); return; }
+  if (GM.local) spendLocal("h"); else { spendLocal("h"); GM.pending.push({ t: "h", x, y }); }
+  const colors = {}; res.hit.forEach(i => (colors[i] = before[i]));
+  burst(res.hit, colors, { x, y }); sfx("hammer"); haptic("heavy"); shake();
+  setTool(null); renderBoard(); renderTray();
+  afterPower();
+});
+function doRotate(i) {
+  const res = usePower(GM.G, { t: "r", i });
+  if (!res.ok) { errToast(res.err); return; }
+  spendLocal("r"); if (!GM.local) GM.pending.push({ t: "r", i });
+  sfx("rotate"); haptic("light"); setTool(null); renderTray();
+  const sl = trayEl.querySelector(`.slot[data-i="${i}"] .piece`); if (sl) { sl.classList.add("deal"); }
+  afterPower();
+}
+function doRefresh() {
+  if (GM.local) { usePower(GM.G, { t: "n" }); spendLocal("n"); renderTray(true); sfx("deal"); afterPower(); return; }
+  spendLocal("n"); GM.pending.push({ t: "n" });
+  GM.G.h = [null, null, null]; renderTray(); sfx("rotate");
+  GM.G.over = false; flush();
+}
+function afterPower() {
+  closeModal();
+  if (GM.local) { GM.status = GM.G.over ? "over" : "play"; if (GM.G.over) setTimeout(localOver, 500); return; }
+  if (GM.status === "over" || GM.G.over) flush();       // oyun bitti ekranından kullanıldıysa sunucu yeni durumu söyler
+}
+function offerPower(p) {
+  const cost = ECON.POWER_COST[p];
+  modal(`<h2>${t("pwName_" + p)}</h2><p>${t("pwDesc_" + p)}</p>
+    <button class="btn btn-gold" id="mBuyC">${t("buy")} · ${fmt(cost)} 🪙</button>
+    <button class="btn btn-purple" id="mBuyS">${t("x5")} · ⭐ ${STARS_ITEMS["pw_" + p].stars}</button>
+    <button class="link-btn" data-close>${t("cancel")}</button>`);
+  $("mBuyC").onclick = () => { const r = act({ type: "buyPower", id: p }); if (r.ok) { closeModal(); sfx("coin"); renderPowers(); } };
+  $("mBuyS").onclick = () => { closeModal(); buyStars("pw_" + p); };
+}
+
+/* ---------- oyun başlat / bitir ---------- */
+function openGame(mode, G, info) {
+  info = info || {};
+  Object.assign(GM, { on: true, mode, G: Object.assign({ pw: 0, clean: 0 }, G), gid: info.gid || null, turn: info.turn != null ? info.turn : (G.turn || 0), status: info.status || "play", pending: [], busy: false,
+    opp: info.opp || null, duel: info.duel || null, local: !!info.local, startBest: S ? S.best : 0, passed: false, recordShown: false, tool: null, retry: 0 });
+  GM.passed = !!(GM.opp && GM.G.sc > GM.opp.score);
+  $("gMode").textContent = t({ classic: "mClassic", daily: "mDaily", duel: "mDuel", duelc: "mDuelc" }[mode]);
+  $("game").classList.add("on"); layout(); setHint("");
+  renderBoard(); renderScore(); renderPowers(); renderTray(true); sfx("deal");
+  updateBackButton();
+  if (S && !S.tutorial) startTut();
+  if (GM.status === "over") setTimeout(showOver, 300);
+}
+let starting = false;
+async function startGame(mode, opt) {
+  opt = opt || {};
+  if (!SERVER) {
+    if (mode === "duel" || mode === "duelc") { toast(t("needTg")); return; }
+    if (mode === "daily" && S.dailyDay === trDay(now())) { errToast("dailyDone"); return; }
+    const seed = (Math.random() * 4294967296) >>> 0;
+    openGame(mode, newGame(seed, mode), { local: true });
+    return;
+  }
+  if (starting) return; starting = true;
+  try {
+    const j = await api("/api/game/start", { mode, fresh: !!opt.fresh, duel: opt.duel || undefined });
+    if (!j.ok) { errToast(j.err); return; }
+    if (opt.fresh) fetchState().then(render);
+    openGame(j.mode, j.g, { gid: j.gid, status: j.status, opp: j.opp, duel: j.duel });
+    if (j.resumed) toast(t("resumed"));
+  } catch (e) { netErr(e); }
+  finally { starting = false; }
+}
+function leaveGame() {
+  flush();
+  GM.on = false; GM.tool = null; tutStop();
+  $("game").classList.remove("on"); closeModal();
+  if (SERVER) fetchState().then(render); else render();
+  updateBackButton();
+}
+async function endGameNow() {
+  if (GM.local) { localFinish(); return; }
+  await flushWait();
+  try {
+    const j = await api("/api/game/end", { gid: GM.gid });
+    if (!j.ok) { if (j.err === "done") { leaveGame(); return; } errToast(j.err); return; }
+    if (j.state) adoptState(j.state); handleGranted(j.granted);
+    GM.status = "done"; showResult(j.result);
+  } catch (e) { netErr(e); }
+}
+async function flushWait() { for (let k = 0; k < 20 && (GM.busy || GM.pending.length); k++) { if (!GM.busy) flush(); await sleep(150); } }
+async function reviveNow() {
+  if (S.coins < ECON.REVIVE_COST) { closeModal(); toast(t("err_noCoins")); setTimeout(() => go("shop"), 600); return; }
+  if (GM.local) {
+    if (!reviveGame(GM.G)) return; S.coins -= ECON.REVIVE_COST; saveLocal(); closeModal(); GM.status = GM.G.over ? "over" : "play";
+    renderGame(); renderTray(true); renderTop(); sfx("big"); return;
+  }
+  try {
+    const j = await api("/api/game/revive", { gid: GM.gid });
+    if (!j.ok) { errToast(j.err); return; }
+    if (j.state) adoptState(j.state);
+    GM.G = Object.assign({ pw: 0, clean: 0 }, j.g); GM.turn = j.turn; GM.status = j.status;
+    closeModal(); renderBoard(); renderScore(); renderPowers(); renderTray(true); renderTop();
+    sfx("big"); haptic("success"); banner("", "▶ " + t("resume").replace("▶ ", ""));
+    if (j.status === "over") setTimeout(showOver, 600);
+  } catch (e) { netErr(e); }
+}
+function showOver() {
+  if (!GM.on) return;
+  sfx("over"); haptic("warning");
+  const pwAny = MODES[GM.mode].power && POWERS.some(p => powerCount(S, now(), p) > 0);
+  const canRev = MODES[GM.mode].revive && !GM.G.rev;
+  modal(`<h2>${t("overT")}</h2><div class="bigv">${fmt(GM.G.sc)}</div><p>${t("overP")}</p>
+    ${canRev ? `<button class="btn btn-gold" id="mRev">${t("revive", { n: ECON.REVIVE_COST })}<span class="sub">&nbsp;</span></button><p class="note" style="margin:6px 0 0">${t("reviveSub")}</p>` : ""}
+    ${pwAny ? `<button class="btn btn-purple" id="mPw">${t("usePower")}</button>` : ""}
+    <button class="btn btn-dark" id="mFin">${t("finish")}</button>`);
+  if (canRev) $("mRev").onclick = reviveNow;
+  if (pwAny) $("mPw").onclick = () => { closeModal(); setHint(t("hintPick")); };
+  $("mFin").onclick = () => { closeModal(); endGameNow(); };
+}
+function localOver() {
+  GM.status = "over";
+  if (MODES[GM.mode].power) showOver(); else localFinish();
+}
+function localFinish() {
+  const res = applyGameResult(S, GM.G, now()); saveLocal();
+  showResult(Object.assign(res, { mode: GM.mode, lines: GM.G.ln, combo: GM.G.mx, pieces: GM.G.pl }));
+}
+function showResult(r, quiet) {
+  GM.status = "done"; GM.tool = null; tutStop();
+  const m = r.mode || GM.mode;
+  let title = t("resT"), extra = "";
+  if (m === "classic" && r.newBest) title = t("resBest");
+  if (m === "daily") { title = t("resDailyT"); if (r.daily) extra = `<p style="font-size:16px;font-weight:900;color:#ffd76a;margin:4px 0 8px">${t("resDailyRank", { r: r.daily.rank, of: r.daily.of })}</p>`; }
+  if (m === "duelc") { title = t("resDuelcT"); extra = `<p>${t("resDuelcP")}</p>`; }
+  if (m === "duel" && r.duel) {
+    title = r.duel.win ? t("resDuelWin") : r.duel.tie ? t("resDuelTie") : t("resDuelLose");
+    extra = `<p style="font-weight:800">${t("youVs", { a: fmt(r.score), name: esc(r.duel.opp), b: fmt(r.duel.oppScore) })}</p>`;
+  }
+  const chips = [`<span class="chip">${t("cCoins", { n: fmt(r.coins) })}</span>`, `<span class="chip b">${t("cXp", { n: fmt(r.xp) })}</span>`];
+  if (r.lines) chips.push(`<span class="chip g">${t("cLines", { n: r.lines })}</span>`);
+  if (r.combo >= 2) chips.push(`<span class="chip g">${t("cCombo", { n: r.combo })}</span>`);
+  if (r.duel && r.duel.bonus) chips.push(`<span class="chip">${t("cDuelBonus", { n: r.duel.bonus })}</span>`);
+  (r.levelUps || []).forEach(u => chips.push(`<span class="chip">${t("cLevel", { l: u.level, n: fmt(u.coins) })}</span>`));
+  let btns = "";
+  if (m === "classic") btns = `<button class="btn btn-green" id="mAgain">${t("again")}</button>`;
+  if (m === "daily") btns = `<button class="btn btn-purple" id="mShare">${t("shareScore")}</button>`;
+  if (m === "duelc" && r.duel) btns = `<button class="btn btn-pink" id="mSend">${t("sendDuel")}</button>`;
+  if (m === "duel") btns = `<button class="btn btn-pink" id="mRematch">${t("rematch")}</button>`;
+  modal(`<h2>${title}</h2><div class="bigv">${fmt(r.score)}</div>${extra}<div class="chips">${chips.join("")}</div>${btns}<button class="btn btn-dark" id="mHome">${t("home")}</button>`);
+  if (!quiet) { if (r.newBest || (r.duel && r.duel.win) || (r.levelUps || []).length) { sfx("level"); haptic("success"); } else sfx("coin"); }
+  const a = $("mAgain"); if (a) a.onclick = () => { closeModal(); startGame("classic", { fresh: true }); };
+  const s = $("mShare"); if (s) s.onclick = () => shareDaily(r.score, () => { if (GM.on) showResult(r, true); });
+  const d = $("mSend"); if (d) d.onclick = () => shareDuel(r.duel.id);
+  const rm = $("mRematch"); if (rm) rm.onclick = () => { closeModal(); leaveGame(); startGame("duelc"); };
+  $("mHome").onclick = () => { closeModal(); leaveGame(); };
+  renderTop();
+}
+function pauseMenu() {
+  if (GM.status === "done") { leaveGame(); return; }
+  modal(`<h2>${t("pauseT")}</h2><div class="bigv" style="font-size:40px">${fmt(GM.G.sc)}</div>
+    <button class="btn btn-green" data-close>${t("resume")}</button>
+    ${GM.mode === "classic" ? `<button class="btn btn-purple" id="mRestart">${t("restart")}</button>` : ""}
+    <button class="btn btn-dark" id="mEnd">${t("endGame")}</button>
+    <button class="btn btn-dark" id="mHomeP">${t("toHome")}</button>`);
+  const rs = $("mRestart"); if (rs) rs.onclick = () => confirmBox(t("restartQ"), () => { if (GM.local) { localFinish(); return; } leaveGame(); startGame("classic", { fresh: true }); });
+  $("mEnd").onclick = () => confirmBox(t("endQ"), endGameNow);
+  $("mHomeP").onclick = () => { closeModal(); leaveGame(); };
+}
+$("gMenu").onclick = () => { sfx("click"); pauseMenu(); };
+$("gBack").onclick = () => { sfx("click"); if (GM.tool) { setTool(null); return; } leaveGame(); };
+
+/* ---------- ilk oyun rehberi ---------- */
+function startTut() {
+  tutStage = 1; setHint(t("hintDrag"));
+  const hand = $("tutHand"); hand.classList.remove("hidden");
+  requestAnimationFrame(() => {
+    const sl = trayEl.querySelector(".slot").getBoundingClientRect(), br = boardEl.getBoundingClientRect(), gr = $("game").getBoundingClientRect();
+    hand.style.left = (sl.left + sl.width / 2 - gr.left - 16) + "px"; hand.style.top = (sl.top + sl.height / 2 - gr.top - 10) + "px";
+    hand.style.setProperty("--hx", (br.left + br.width / 2 - sl.left - sl.width / 2) + "px");
+    hand.style.setProperty("--hy", (br.top + br.height / 2 - sl.top - sl.height / 2) + "px");
+  });
+}
+function tutNext(ev) {
+  $("tutHand").classList.add("hidden");
+  if (tutStage === 1) { tutStage = 2; setHint(t("hintLine")); return; }
+  if (tutStage === 2 && (ev.lines > 0 || GM.G.pl >= 6)) { tutStop(); act({ type: "tutorial" }, true); }
+}
+function tutStop() { if (!tutStage) return; tutStage = 0; $("tutHand").classList.add("hidden"); if (GM.on && !GM.tool) setHint(""); }
+
+/* =====================================================================
+   MENÜ EKRANLARI
+   ===================================================================== */
+let current = "home";
+function renderTop() {
+  if (!S) return;
+  $("coins").textContent = fmt(S.coins);
+  const L1 = S.level, a = xpFor(L1), b = xpFor(L1 + 1);
+  $("lvl").textContent = L1; $("xpBar").style.width = (L1 >= ECON.MAX_LEVEL ? 100 : Math.max(3, Math.min(100, (S.xp - a) / (b - a) * 100))) + "%";
+}
+const nextDayIn = () => ((trDay(now()) + 1) * 864e5 - 3 * 3600e3 - now()) / 1000;
+function renderHome() {
+  $("stBest").textContent = fmt(S.best); $("stLevel").textContent = S.level;
+  $("stStreak").textContent = (S.streakDay >= trDay(now()) - 1 ? S.streak : 0) + "🔥";
+  const ac = ACTIVE.classic;
+  $("playBtn").innerHTML = ac && ac.g ? `${t("cont")} <span class="sub">· ${t("contSub", { s: fmt(ac.g.sc) })}</span>` : t("play");
+  $("newGameBtn").classList.toggle("hidden", !(ac && ac.g));
+  /* günün bulmacası */
+  const today = trDay(now()), doneToday = S.dailyDay === today;
+  let dh = `<h3>${t("dailyTitle")}<span class="r" id="dailyCd">${doneToday ? t("dailyNext", { t: hms(nextDayIn()) }) : ""}</span></h3>`;
+  if (doneToday) {
+    dh += `<div class="row" style="align-items:center"><div><div class="note" style="text-align:left">${t("dailyDoneL")}</div><div style="font-size:30px;font-weight:900;color:#ffd76a">${fmt(S.dailyScore)}</div></div>
+      <button class="btn btn-dark btn-sm" id="dRank" style="flex:0 0 auto">${t("dailyRankBtn")}</button><button class="btn btn-purple btn-sm" id="dShare" style="flex:0 0 auto">${t("share")}</button></div>`;
+  } else {
+    dh += `<p class="note" style="text-align:left;margin-bottom:12px">${t("dailyDesc")}</p><button class="btn btn-gold" id="dPlay">${ACTIVE.daily ? t("dailyResume") : t("dailyPlay")}</button>`;
+  }
+  $("dailyCard").innerHTML = dh;
+  if (doneToday) { $("dRank").onclick = () => { PREFS.rankTab = "daily"; go("rank"); }; $("dShare").onclick = () => shareDaily(S.dailyScore); }
+  else $("dPlay").onclick = () => startGame("daily");
+  /* günlük ödül */
+  const can = canDaily(S, now()), next = streakNext(S, now()), mult = passActive(S, now()) ? 2 : 1;
+  const curDay = can ? next : S.streak;
+  let sh = `<h3>${t("streakTitle")}</h3><div class="streak">`;
+  for (let d = 1; d <= 7; d++) {
+    const cls = d < curDay || (!can && d === curDay) ? "done" : (can && d === next ? "next" : "");
+    sh += `<div class="${cls}">${t("dayN", { d })}<b>${d === 7 ? "🧰" : fmt(ECON.STREAK[d - 1] * mult)}</b></div>`;
+  }
+  sh += `</div>` + (can ? `<button class="btn btn-green" id="claimDaily">${t("streakClaim", { n: fmt(ECON.STREAK[next - 1] * mult) })}</button>` : `<p class="note">${t("streakDone")}</p>`);
+  $("streakCard").innerHTML = sh;
+  if (can) $("claimDaily").onclick = () => { const r = act({ type: "daily" }); if (r.ok) { toast(t("tDaily", { d: r.day, n: fmt(r.gain) })); sfx("coin"); haptic("success"); } };
+  renderDQ();
+  /* kanal */
+  const showCh = !!CONFIG.CHANNEL_URL && !S.flags.channel;
+  $("chCard").classList.toggle("hidden", !showCh);
+  if (showCh) {
+    $("chCard").innerHTML = `<div class="li" style="margin:0;background:none;padding:0"><div class="ic">📢</div><div class="m"><div class="t">${t("chTitle")}</div><div class="s">${t("chDesc")}</div></div>
+      <button class="btn btn-purple btn-sm" id="chJoin" style="flex:0 0 auto">${t("chJoin")}</button><button class="btn btn-dark btn-sm" id="chCheck" style="flex:0 0 auto">${t("chCheck")}</button></div>`;
+    $("chJoin").onclick = () => openLink(CONFIG.CHANNEL_URL);
+    $("chCheck").onclick = () => { if (!SERVER) { toast(t("needTg")); return; } queue.push({ type: "channel" }); sync(true); };
+  }
+  renderHero();
+}
+function renderDQ() {
+  const d = dqOf(S, now()), qs = dailyQuests(d.day);
+  let h = `<h3>${t("dqTitle")}<span class="r">${t("dqReset", { t: hms(nextDayIn()) })}</span></h3>`;
+  qs.forEach((q, i) => {
+    const p = Math.min(q.goal, d.p[q.id] || 0), doneQ = p >= q.goal, claimed = d.c[i];
+    h += `<div class="li"><div class="ic">${{ games: "🎮", lines: "💥", combo: "🔥", score: "⭐", daily: "📅", duel: "⚔️", pieces: "🧩", power: "🔨" }[q.id]}</div>
+      <div class="m"><div class="t">${t("dq_" + q.id, { g: fmt(q.goal) })}</div><div class="s">${fmt(p)} / ${fmt(q.goal)} · +${ECON.DQ_REWARD} 🪙</div><div class="pb"><i style="width:${p / q.goal * 100}%"></i></div></div>
+      ${claimed ? `<span class="tag ok">${t("done")}</span>` : doneQ ? `<button class="btn btn-green btn-sm" data-dq="${i}" style="flex:0 0 auto">${t("claim")}</button>` : ""}</div>`;
+  });
+  const allDone = d.c.every(Boolean);
+  h += `<div class="li bonus"><div class="ic">🎁</div><div class="m"><div class="t">${t("dqBonus")}</div><div class="s">${t("dqBonusR")}</div></div>
+    ${d.b ? `<span class="tag ok">${t("done")}</span>` : allDone ? `<button class="btn btn-gold btn-sm" data-dq="3" style="flex:0 0 auto">${t("claim")}</button>` : `<span class="tag">${d.c.filter(Boolean).length}/3</span>`}</div>`;
+  $("dqCard").innerHTML = h;
+  $("dqCard").querySelectorAll("[data-dq]").forEach(b => (b.onclick = () => { const r = act({ type: "dq", i: +b.dataset.dq }); if (r.ok) { toast(t("tDq", { n: fmt(r.gain) })); sfx("coin"); haptic("success"); } }));
+}
+let heroDone = false;
+function renderHero() {
+  if (heroDone) return; heroDone = true;
+  const pat = [1, 0, 3, 3, 0, 1, 1, 0, 3, 5, 0, 6, 6, 5, 5, 0, 0, 7, 0, 5, 2, 2, 7, 7, 4];
+  $("hero").innerHTML = pat.map(c => c ? `<span class="blk c${c}"></span>` : `<span></span>`).join("");
+}
+function hasDot() {
+  if (!S) return false;
+  const d = dqOf(S, now()), qs = dailyQuests(d.day);
+  return canDaily(S, now()) || qs.some((q, i) => !d.c[i] && (d.p[q.id] || 0) >= q.goal) || (d.c.every(Boolean) && !d.b) || S.dailyDay !== trDay(now());
+}
+
+/* ---------- düello ekranı ---------- */
+let duelCache = null;
+async function renderDuel() {
+  $("dWins").textContent = fmt(S.duelWins); $("dLoss").textContent = fmt(S.duelLosses);
+  $("duelNewBtn").textContent = ACTIVE.duelc ? t("duelResume") : t("duelNew");
+  if (!SERVER) { $("duelMine").innerHTML = $("duelPlayed").innerHTML = `<div class="empty">${t("needTg")}</div>`; return; }
+  if (duelCache) drawDuel(duelCache);
+  try { const j = await api("/api/duel", { op: "list" }); if (j.ok) { duelCache = j; if (current === "duel") drawDuel(j); } } catch (e) {}
+}
+function ago(ms) { const m = Math.floor((now() - ms) / 60000); if (m < 1) return LANG === "tr" ? "az önce" : "just now"; if (m < 60) return m + (LANG === "tr" ? " dk" : "m"); const h = Math.floor(m / 60); if (h < 24) return h + (LANG === "tr" ? " sa" : "h"); return Math.floor(h / 24) + (LANG === "tr" ? " gün" : "d"); }
+function drawDuel(j) {
+  $("duelMine").innerHTML = (j.mine || []).length ? j.mine.map(d => `<div class="li"><div class="ic">⚔️</div><div class="m"><div class="t">${fmt(d.score)} <span style="color:var(--dim);font-size:11px">· ${ago(d.created)}</span></div><div class="s">${t("duelN", { n: d.n, b: d.beat })}</div></div>
+    <button class="btn btn-dark btn-sm" data-info="${esc(d.id)}" style="flex:0 0 auto">👁</button><button class="btn btn-pink btn-sm" data-send="${esc(d.id)}" style="flex:0 0 auto">${t("duelSend")}</button></div>`).join("") : `<div class="empty">${t("duelEmpty")}</div>`;
+  $("duelPlayed").innerHTML = (j.played || []).length ? j.played.map(d => { const w = d.mine > d.their, tie = d.mine === d.their; return `<div class="li"><div class="ic">${w ? "🏆" : tie ? "🤝" : "😅"}</div><div class="m"><div class="t">${esc(d.name)}</div><div class="s">${t("youVs", { a: fmt(d.mine), name: esc(d.name), b: fmt(d.their) })}</div></div><span class="tag ${w ? "ok" : tie ? "" : "red"}">${w ? t("win") : tie ? t("tie") : t("lose")}</span></div>`; }).join("") : `<div class="empty">${t("duelEmpty")}</div>`;
+  $("duelMine").querySelectorAll("[data-send]").forEach(b => (b.onclick = () => shareDuel(b.dataset.send)));
+  $("duelMine").querySelectorAll("[data-info]").forEach(b => (b.onclick = () => openDuel(b.dataset.info)));
+}
+$("duelNewBtn").onclick = () => startGame("duelc");
+async function openDuel(id) {
+  if (!SERVER) { toast(t("needTg")); return; }
+  try {
+    const j = await api("/api/duel", { op: "info", id });
+    if (!j.ok) { errToast(j.err); return; }
+    const d = j.duel, list = (j.results || []).map((r, i) => `<div class="lb-row${r.me ? " me" : ""}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${fmt(r.score)}</span></div>`).join("");
+    if (d.own) {
+      modal(`<h2>${t("duelOwnT")}</h2><div class="bigv" style="font-size:40px">${fmt(d.score)}</div><p>${t("duelOwnP")}</p>${list ? `<div style="text-align:left;margin-bottom:6px">${list}</div>` : ""}
+        ${d.old ? "" : `<button class="btn btn-pink" id="mSend">${t("sendDuel")}</button>`}<button class="link-btn" data-close>${t("ok")}</button>`);
+      if (!d.old) $("mSend").onclick = () => shareDuel(d.id);
+    } else if (d.played) {
+      modal(`<h2>${t("duelPlayedT")}</h2><p>${t("youVs", { a: fmt(d.myScore), name: esc(d.name), b: fmt(d.score) })}</p><div style="text-align:left">${list}</div><button class="btn btn-pink" id="mRematch">${t("rematch")}</button><button class="link-btn" data-close>${t("ok")}</button>`);
+      $("mRematch").onclick = () => { closeModal(); startGame("duelc"); };
+    } else if (d.old) {
+      modal(`<h2>⌛</h2><p>${t("duelGone")}</p><button class="btn btn-pink" id="mNew">${t("duelNew")}</button><button class="link-btn" data-close>${t("ok")}</button>`);
+      $("mNew").onclick = () => { closeModal(); startGame("duelc"); };
+    } else {
+      modal(`<div style="font-size:50px;line-height:1">⚔️</div><h2>${t("duelInvite", { name: esc(d.name) })}</h2><p style="white-space:pre-line">${t("duelInviteP", { n: `<b style="color:#ffd76a">${fmt(d.score)}</b>` })}</p>
+        <button class="btn btn-pink" id="mAccept">${t("accept")}</button><button class="link-btn" data-close>${t("later")}</button>`);
+      $("mAccept").onclick = () => { closeModal(); startGame("duel", { duel: d.id }); };
+    }
+  } catch (e) { netErr(e); }
+}
+
+/* ---------- sıralama ---------- */
+const topCache = {};
+async function renderRank() {
+  const m = PREFS.rankTab || "daily";
+  $("rankSeg").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  $("rankNote").textContent = t("rankNote_" + m);
+  if (!SERVER) { $("podium").innerHTML = ""; $("rankList").innerHTML = `<div class="empty">${t("rankOffline")}</div>`; return; }
+  if (topCache[m]) drawRank(m, topCache[m]);
+  try { const j = await api("/api/top", { mode: m }); if (j.ok) { topCache[m] = j; if (current === "rank" && (PREFS.rankTab || "daily") === m) drawRank(m, j); } } catch (e) {}
+}
+function drawRank(m, j) {
+  const list = j.list || [], badge = r => (r.pass ? " 💎" : "");
+  const nm = r => esc(r.name) + badge(r) + (m === "teams" ? ` <span style="color:var(--dim);font-size:11px">· ${t("members", { n: r.n })}</span>` : "");
+  if (!list.length) { $("podium").innerHTML = ""; $("rankList").innerHTML = `<div class="empty">${t("rankEmpty")}</div>`; return; }
+  const ord = [1, 0, 2];
+  $("podium").innerHTML = ord.filter(i => list[i]).map(i => { const r = list[i]; return `<div class="pod p${i + 1}"><div class="av">${esc((r.name || "?").trim().charAt(0).toUpperCase())}</div><div class="nm">${esc(r.name)}${badge(r)}</div><div class="sc">${fmt(r.score)}</div><div class="st">${i + 1}</div></div>`; }).join("");
+  let h = list.slice(3).map((r, k) => `<div class="lb-row${r.me ? " me" : ""}"><span class="rk">${k + 4}</span><span class="nm">${nm(r)}</span><span class="sc">${fmt(r.score)}</span></div>`).join("");
+  const inList = list.some(r => r.me);
+  if (!inList) {
+    const myName = m === "teams" ? (j.myName || "—") : t("you");
+    if (m !== "teams" || j.myName) h += `<div class="lb-row me myrow"><span class="rk">${j.myRank ? j.myRank : "–"}</span><span class="nm">${esc(myName)}</span><span class="sc">${fmt(j.myScore || 0)}</span></div>`;
+  }
+  $("rankList").innerHTML = h;
+}
+$("rankSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; PREFS.rankTab = b.dataset.m; savePrefs(); sfx("click"); renderRank(); });
+
+/* ---------- mağaza ---------- */
+function renderShop() {
+  const pa = passActive(S, now());
+  $("passCard").innerHTML = `<div class="pt">${t("passT")}</div><ul>${["passL1", "passL2", "passL3", "passL4", "passL5"].map(k => `<li>${t(k)}</li>`).join("")}</ul>
+    ${pa ? `<div class="act">${t("passActive", { d: Math.ceil((S.passUntil - now()) / 864e5) })}</div>` : ""}
+    <button class="btn btn-gold" id="buyPass" style="margin-top:10px">${pa ? t("passExtend") : t("passBuy")}</button>`;
+  $("buyPass").onclick = () => buyStars("pass30");
+  $("starterCard").classList.toggle("hidden", !!S.starterBought);
+  $("starterCard").innerHTML = `<div class="row"><div><div style="font-size:18px;font-weight:900">${t("starterT")}</div><div class="note" style="text-align:left;color:#ccfbf1;margin-top:4px">${t("starterD")}</div><div class="tag gold" style="display:inline-block;margin-top:8px">${t("starterOnce")}</div></div>
+    <button class="btn btn-gold btn-sm" id="buyStarter" style="flex:0 0 auto;height:46px">⭐ ${STARS_ITEMS.starter.stars}</button></div>`;
+  $("buyStarter").onclick = () => buyStars("starter");
+  $("themes").innerHTML = THEME_IDS.map(id => {
+    const T = THEMES[id], own = themeOwned(S, now(), id), sel = S.theme === id;
+    let price;
+    if (sel) price = `<div class="tp ok">${t("using")}</div>`;
+    else if (own) price = `<div class="tp ok">${t("owned")}</div>`;
+    else if (T.pass) price = `<div class="tp">${t("passOnly")}</div>`;
+    else if (T.coins) price = `<div class="tp">${fmt(T.coins)} 🪙</div>`;
+    else price = `<div class="tp">⭐ ${STARS_ITEMS[T.stars].stars}</div>`;
+    return `<div class="th th-${id}${sel ? " sel" : ""}" data-th="${id}"><div class="tw" style="background:${PAL[id].board};border-radius:8px;padding:4px">${[1, 2, 3, 4, 5, 6].map(c => `<span class="blk c${c}"></span>`).join("")}</div><div class="tn">${t("th_" + id)}</div>${price}</div>`;
+  }).join("");
+  $("themes").querySelectorAll(".th").forEach(el => (el.onclick = () => themeClick(el.dataset.th)));
+  const f = freeOf(S, now());
+  $("shopPowers").innerHTML = POWERS.map(p => `<div class="shop-row"><div class="ic">${{ h: "🔨", r: "🔄", n: "🎲" }[p]}</div><div class="m"><div class="t">${t("pwName_" + p).replace(/^\S+\s/, "")}</div><div class="s">${t("pwDesc_" + p)}<br>${t("have", { n: S.inv[p] || 0 })}${f[p] ? " · " + t("freeToday", { n: f[p] }) : ""}</div></div>
+    <div class="price"><button class="btn btn-gold btn-sm" data-pc="${p}">${fmt(ECON.POWER_COST[p])} 🪙</button><button class="btn btn-purple btn-sm" data-ps="pw_${p}">${t("x5")} ⭐${STARS_ITEMS["pw_" + p].stars}</button></div></div>`).join("")
+    + `<div class="shop-row"><div class="ic">🧰</div><div class="m"><div class="t">${t("pwAllT").replace(/^\S+\s/, "")}</div><div class="s">${t("pwAllD")}</div></div><div class="price"><button class="btn btn-purple btn-sm" data-ps="pw_all">⭐ ${STARS_ITEMS.pw_all.stars}</button></div></div>`;
+  $("shopPowers").querySelectorAll("[data-pc]").forEach(b => (b.onclick = () => { const p = b.dataset.pc; confirmBox(t("buyQ", { name: t("pwName_" + p), p: fmt(ECON.POWER_COST[p]) }), () => { const r = act({ type: "buyPower", id: p }); if (r.ok) { sfx("coin"); haptic("success"); } }, t("buy")); }));
+  $("shopPowers").querySelectorAll("[data-ps]").forEach(b => (b.onclick = () => buyStars(b.dataset.ps)));
+  $("shopCoins").innerHTML = ["c_s", "c_m", "c_l"].map((id, i) => `<div class="shop-row"><div class="ic">${["🪙", "💰", "🏦"][i]}</div><div class="m"><div class="t">${t(id)}</div><div class="s">${fmt(STARS_ITEMS[id].coins)} 🪙</div></div><button class="btn btn-purple btn-sm" data-ps="${id}">⭐ ${STARS_ITEMS[id].stars}</button></div>`).join("");
+  $("shopCoins").querySelectorAll("[data-ps]").forEach(b => (b.onclick = () => buyStars(b.dataset.ps)));
+}
+function themeClick(id) {
+  const T = THEMES[id];
+  if (themeOwned(S, now(), id)) { if (S.theme !== id) { const r = act({ type: "setTheme", id }); if (r.ok) { applyTheme(id); sfx("click"); haptic("select"); renderShop(); } } return; }
+  if (T.pass) { buyStars("pass30"); return; }
+  if (T.coins) {
+    modal(`<h2>${t("th_" + id)}</h2><div class="tw th-${id}" style="background:${PAL[id].board};border-radius:12px;padding:8px;display:inline-grid;grid-template-columns:repeat(3,34px);gap:4px">${[1, 2, 3, 4, 5, 6].map(c => `<span class="blk c${c}" style="width:34px;height:34px;border-radius:7px"></span>`).join("")}</div>
+      <button class="btn btn-gold" id="mTc">${fmt(T.coins)} 🪙</button><button class="btn btn-purple" id="mTs">⭐ ${STARS_ITEMS[T.stars].stars}</button><button class="link-btn" data-close>${t("cancel")}</button>`);
+    $("mTc").onclick = () => { const r = act({ type: "buyTheme", id }); if (r.ok) { closeModal(); applyTheme(id); sfx("level"); haptic("success"); } };
+    $("mTs").onclick = () => { closeModal(); buyStars(T.stars); };
+    return;
+  }
+  buyStars(T.stars);
+}
+
+/* ---------- arkadaşlar ve takım ---------- */
+async function renderFriends() {
+  $("refLink").textContent = refLink();
+  $("frListT").textContent = t("frListT", { n: S.refCount || 0 });
+  renderTeam();
+  if (!SERVER) { $("frList").innerHTML = `<div class="empty">${t("needTg")}</div>`; return; }
+  try {
+    const j = await api("/api/friends");
+    if (!j.ok) return;
+    $("frListT").textContent = t("frListT", { n: j.count });
+    $("frList").innerHTML = (j.list || []).length ? j.list.map(f => `<div class="li"><div class="ic">👤</div><div class="m"><div class="t">${esc(f.name)}</div><div class="pb"><i style="width:${f.days / j.need * 100}%"></i></div></div><span class="tag ${f.paid ? "ok" : ""}">${f.paid ? t("frPaid") : t("frDays", { d: f.days, n: j.need })}</span></div>`).join("") : `<div class="empty">${t("frEmpty")}</div>`;
+  } catch (e) {}
+}
+$("copyRef").onclick = () => copyText(refLink());
+$("inviteBtn").onclick = () => shareUrl(refLink(), t("inviteText"));
+let teamCache = null;
+async function renderTeam() {
+  if (!SERVER) { $("teamCard").innerHTML = `<h3>${t("teamT")}</h3><div class="empty">${t("needTg")}</div>`; return; }
+  if (teamCache) drawTeam(teamCache);
+  try { const j = await api("/api/team", { op: "get" }); if (j.ok) { teamCache = j; drawTeam(j); } } catch (e) {}
+}
+function drawTeam(j) {
+  const T = j.team;
+  if (!T) {
+    $("teamCard").innerHTML = `<h3>${t("teamT")}</h3><p class="note" style="text-align:left;font-size:13px;color:#ddd6fe">${t("teamD")}</p>
+      <div class="inp"><input id="tName" maxlength="20" placeholder="${t("teamName")}"><button class="btn btn-gold btn-sm" id="tCreate" style="flex:0 0 auto">${t("teamCreate", { n: fmt(ECON.TEAM_COST) })}</button></div>
+      <div class="inp"><input id="tCode" maxlength="8" placeholder="${t("teamCode")}" style="text-transform:uppercase"><button class="btn btn-purple btn-sm" id="tJoin" style="flex:0 0 auto">${t("teamJoin")}</button></div>`;
+    $("tCreate").onclick = () => teamOp("create", { name: $("tName").value });
+    $("tJoin").onclick = () => teamOp("join", { code: $("tCode").value });
+    return;
+  }
+  $("teamCard").innerHTML = `<h3>${t("teamT")}<span class="r">${T.rank ? "#" + T.rank : ""}</span></h3>
+    <div class="team-head"><div style="font-size:30px">🛡</div><div style="flex:1"><div class="tn">${esc(T.name)}</div><div class="note" style="text-align:left">${t("teamWeek", { s: fmt(T.score) })} · ${t("teamCode")}: <b style="color:#fff;letter-spacing:1px">${esc(T.code)}</b></div></div></div>
+    <h3 style="margin-top:12px">${t("teamMembers", { n: T.members.length, m: T.max })}</h3>
+    ${T.members.map((m, i) => `<div class="lb-row${m.me ? " me" : ""}"><span class="rk">${i + 1}</span><span class="nm">${m.owner ? "👑 " : ""}${esc(m.name)}</span><span class="sc">${fmt(m.score)}</span></div>`).join("")}
+    <div class="row" style="margin-top:10px"><button class="btn btn-purple btn-sm" id="tInvite">${t("teamInvite")}</button><button class="btn btn-dark btn-sm" id="tLeave">${t("teamLeave")}</button></div>`;
+  $("tInvite").onclick = () => shareUrl(`https://t.me/${botName()}?startapp=team_${T.code}`, t("teamInviteText", { name: T.name, code: T.code }));
+  $("tLeave").onclick = () => confirmBox(t("teamLeaveQ"), () => teamOp("leave"));
+}
+async function teamOp(op, extra) {
+  if (!SERVER) { toast(t("needTg")); return; }
+  try {
+    const j = await api("/api/team", Object.assign({ op }, extra || {}));
+    if (!j.ok) { errToast(j.err); return; }
+    if (j.state) adoptState(j.state, j.now, Date.now());
+    teamCache = j; drawTeam(j); renderTop(); sfx("coin"); haptic("success");
+  } catch (e) { netErr(e); }
+}
+function askJoinTeam(code) {
+  code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8); if (!code) return;
+  confirmBox(t("joinTeamQ", { code }), () => { go("friends"); teamOp("join", { code }); }, t("teamJoin"));
+}
+
+/* ---------- ayarlar ---------- */
+function renderSettings() {
+  $("setBody").innerHTML = `
+    <div class="set-row"><span>${t("sound")}</span><button class="tgl${PREFS.sound ? " on" : ""}" id="sSound"></button></div>
+    <div class="set-row"><span>${t("haptic")}</span><button class="tgl${PREFS.haptic ? " on" : ""}" id="sHaptic"></button></div>
+    <div class="set-row"><span>${t("lang")}</span><div class="langseg"><button data-l="tr" class="${LANG === "tr" ? "on" : ""}">TR</button><button data-l="en" class="${LANG === "en" ? "on" : ""}">EN</button></div></div>
+    <button class="set-row" id="sHow" style="width:100%;text-align:left"><span>${t("howTo")}</span><span>›</span></button>
+    ${CONFIG.CHANNEL_URL ? `<button class="set-row" id="sCh" style="width:100%;text-align:left"><span>${t("channel")}</span><span>›</span></button>` : ""}
+    ${serverStatus === "offline" ? `<p class="note" style="margin-top:14px;color:#ff9a9a">${t("offlineNote")}</p>` : ""}
+    <p class="note" style="margin-top:20px">${t("logo")} · ${t("version", { v: CLIENT_VERSION })}</p>`;
+  $("sSound").onclick = () => { PREFS.sound = !PREFS.sound; savePrefs(); renderSettings(); sfx("click"); };
+  $("sHaptic").onclick = () => { PREFS.haptic = !PREFS.haptic; savePrefs(); renderSettings(); haptic("medium"); };
+  $("setBody").querySelectorAll("[data-l]").forEach(b => (b.onclick = () => { LANG = PREFS.lang = b.dataset.l; savePrefs(); applyI18n(); renderSettings(); render(); }));
+  $("sHow").onclick = showHow;
+  const ch = $("sCh"); if (ch) ch.onclick = () => openLink(CONFIG.CHANNEL_URL);
+}
+function showHow() { modal(`<h2>${t("howT")}</h2><p style="text-align:left;white-space:pre-line">${t("howP")}</p><button class="btn btn-green" data-close>${t("ok")}</button>`); }
+$("setBtn").onclick = () => { sfx("click"); renderSettings(); $("settings").classList.add("on"); updateBackButton(); };
+$("setClose").onclick = () => { $("settings").classList.remove("on"); updateBackButton(); };
+
+/* ---------- gezinme ---------- */
+function render() {
+  if (!S) return;
+  renderTop();
+  $("dotHome").classList.toggle("on", hasDot());
+  if (current === "home") renderHome();
+  if (current === "shop") renderShop();
+  if (current === "duel") { $("dWins").textContent = fmt(S.duelWins); $("dLoss").textContent = fmt(S.duelLosses); }
+}
+function go(name) {
+  current = name;
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === "sc-" + name));
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.go === name));
+  const sc = $("sc-" + name); if (sc) sc.scrollTop = 0;
+  render();
+  if (name === "rank") renderRank();
+  if (name === "duel") renderDuel();
+  if (name === "friends") renderFriends();
+  updateBackButton();
+}
+$("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; sfx("click"); haptic("select"); go(b.dataset.go); });
+$("playBtn").onclick = () => { sfx("click"); startGame("classic"); };
+$("newGameBtn").onclick = () => confirmBox(t("restartQ"), () => startGame("classic", { fresh: true }));
+$("modal").addEventListener("click", e => { if (e.target === $("modal") && !(GM.on && (GM.status === "over" || GM.status === "done"))) closeModal(); });
+/* Telegram geri tuşu */
+let backBound = false;
+function onBack() {
+  if (modalOpen()) { if (GM.on && (GM.status === "over" || GM.status === "done")) return; closeModal(); return; }
+  if ($("settings").classList.contains("on")) { $("settings").classList.remove("on"); updateBackButton(); return; }
+  if (GM.on) { $("gBack").click(); return; }
+  if (current !== "home") go("home");
+}
+function updateBackButton() {
+  if (!inTelegram || !tg.BackButton || !tgVer("6.1")) return;
+  if (!backBound) { tg.BackButton.onClick(onBack); backBound = true; }
+  const need = GM.on || current !== "home" || $("settings").classList.contains("on") || modalOpen();
+  try { need ? tg.BackButton.show() : tg.BackButton.hide(); } catch (e) {}
+}
+setInterval(() => {
+  if (!S || GM.on || document.hidden) return;
+  const el = $("dailyCd"); if (el && el.textContent) el.textContent = t("dailyNext", { t: hms(nextDayIn()) });
+  const r = document.querySelector("#dqCard .r"); if (r) r.textContent = t("dqReset", { t: hms(nextDayIn()) });
+  if (nextDayIn() < 1.2) setTimeout(render, 1500);
+}, 1000);
+window.addEventListener("focus", () => { if (SERVER && !GM.on) fetchState().then(render); });
+
+/* ---------- başlangıç ---------- */
+async function boot() {
+  applyI18n(); layout();
+  const local = LS.get(KEY, null);
+  S = normalize(local || newState(Date.now()), Date.now());
+  applyTheme(S.theme);
+  if (SERVER) await fetchState();
+  applyTheme(S.theme); applyI18n(); go("home");
+  $("loading").classList.add("off");
+  /* bağlantıyla gelinen işler */
+  const sp = String(startParam || "");
+  if (!S.tutorial && !local && !/^(duel_|team_|daily$)/.test(sp)) setTimeout(showHow, 400);
+  if (sp.startsWith("duel_")) setTimeout(() => openDuel(sp.slice(5)), 500);
+  else if (sp.startsWith("team_")) setTimeout(() => askJoinTeam(sp.slice(5)), 500);
+  else if (sp === "daily") setTimeout(() => startGame("daily"), 400);
+  setInterval(() => { if (SERVER && !GM.on && !document.hidden) fetchState().then(render); }, 120000);
+}
+boot();
+
+</script>
+</body>
+</html>
